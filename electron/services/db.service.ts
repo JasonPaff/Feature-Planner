@@ -35,6 +35,11 @@ export function getDbService() {
       return params ? stmt.run(...params) : stmt.run()
     },
 
+    getDatabase: () => {
+      if (!db) throw new Error('Database not initialized')
+      return db
+    },
+
     close: () => {
       if (db) {
         db.close()

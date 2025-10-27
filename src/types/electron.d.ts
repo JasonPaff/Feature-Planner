@@ -19,6 +19,40 @@ export interface ElectronAPI {
     query: (sql: string, params?: unknown[]) => Promise<unknown[]>
     execute: (sql: string, params?: unknown[]) => Promise<unknown>
   }
+  project: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getAll: () => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    addContextFile: (
+      projectId: string,
+      filePath: string,
+      content?: string
+    ) => Promise<unknown>
+    getContextFiles: (projectId: string) => Promise<unknown[]>
+    removeContextFile: (id: string) => Promise<boolean>
+    updateContextFileContent: (id: string, content: string) => Promise<unknown>
+  }
+  featurePlan: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getByProject: (projectId: string) => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    createVersion: (planId: string, data: unknown) => Promise<unknown>
+    getVersions: (planId: string) => Promise<unknown[]>
+    getVersion: (planId: string, versionNumber: number) => Promise<unknown>
+    addDiscoveredFile: (input: unknown) => Promise<unknown>
+    getDiscoveredFiles: (planId: string) => Promise<unknown[]>
+    removeDiscoveredFile: (id: string) => Promise<boolean>
+    clearDiscoveredFiles: (planId: string) => Promise<boolean>
+    addImplementationStep: (input: unknown) => Promise<unknown>
+    getImplementationSteps: (planId: string) => Promise<unknown[]>
+    updateImplementationStep: (id: string, input: unknown) => Promise<unknown>
+    deleteImplementationStep: (id: string) => Promise<boolean>
+    clearImplementationSteps: (planId: string) => Promise<boolean>
+  }
   export: {
     exportPlan: (
       planId: string,

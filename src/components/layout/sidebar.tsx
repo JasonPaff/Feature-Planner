@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { useDialog } from '@/providers/dialog-provider'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -39,6 +40,7 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname()
+  const { openCreateProjectDialog } = useDialog()
 
   return (
     <div className="flex h-full w-64 flex-col border-r bg-background">
@@ -47,7 +49,7 @@ export function Sidebar() {
       </div>
 
       <div className="p-4">
-        <Button className="w-full" size="sm">
+        <Button className="w-full" size="sm" onClick={openCreateProjectDialog}>
           <Plus className="mr-2 h-4 w-4" />
           New Project
         </Button>

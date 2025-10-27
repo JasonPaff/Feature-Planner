@@ -28,6 +28,59 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.invoke('db:execute', sql, params),
   },
 
+  // Project operations
+  project: {
+    create: (input: unknown) => ipcRenderer.invoke('project:create', input),
+    get: (id: string) => ipcRenderer.invoke('project:get', id),
+    getAll: () => ipcRenderer.invoke('project:getAll'),
+    update: (id: string, input: unknown) =>
+      ipcRenderer.invoke('project:update', id, input),
+    delete: (id: string) => ipcRenderer.invoke('project:delete', id),
+    addContextFile: (projectId: string, filePath: string, content?: string) =>
+      ipcRenderer.invoke('project:addContextFile', projectId, filePath, content),
+    getContextFiles: (projectId: string) =>
+      ipcRenderer.invoke('project:getContextFiles', projectId),
+    removeContextFile: (id: string) =>
+      ipcRenderer.invoke('project:removeContextFile', id),
+    updateContextFileContent: (id: string, content: string) =>
+      ipcRenderer.invoke('project:updateContextFileContent', id, content),
+  },
+
+  // Feature Plan operations
+  featurePlan: {
+    create: (input: unknown) => ipcRenderer.invoke('featurePlan:create', input),
+    get: (id: string) => ipcRenderer.invoke('featurePlan:get', id),
+    getByProject: (projectId: string) =>
+      ipcRenderer.invoke('featurePlan:getByProject', projectId),
+    update: (id: string, input: unknown) =>
+      ipcRenderer.invoke('featurePlan:update', id, input),
+    delete: (id: string) => ipcRenderer.invoke('featurePlan:delete', id),
+    createVersion: (planId: string, data: unknown) =>
+      ipcRenderer.invoke('featurePlan:createVersion', planId, data),
+    getVersions: (planId: string) =>
+      ipcRenderer.invoke('featurePlan:getVersions', planId),
+    getVersion: (planId: string, versionNumber: number) =>
+      ipcRenderer.invoke('featurePlan:getVersion', planId, versionNumber),
+    addDiscoveredFile: (input: unknown) =>
+      ipcRenderer.invoke('featurePlan:addDiscoveredFile', input),
+    getDiscoveredFiles: (planId: string) =>
+      ipcRenderer.invoke('featurePlan:getDiscoveredFiles', planId),
+    removeDiscoveredFile: (id: string) =>
+      ipcRenderer.invoke('featurePlan:removeDiscoveredFile', id),
+    clearDiscoveredFiles: (planId: string) =>
+      ipcRenderer.invoke('featurePlan:clearDiscoveredFiles', planId),
+    addImplementationStep: (input: unknown) =>
+      ipcRenderer.invoke('featurePlan:addImplementationStep', input),
+    getImplementationSteps: (planId: string) =>
+      ipcRenderer.invoke('featurePlan:getImplementationSteps', planId),
+    updateImplementationStep: (id: string, input: unknown) =>
+      ipcRenderer.invoke('featurePlan:updateImplementationStep', id, input),
+    deleteImplementationStep: (id: string) =>
+      ipcRenderer.invoke('featurePlan:deleteImplementationStep', id),
+    clearImplementationSteps: (planId: string) =>
+      ipcRenderer.invoke('featurePlan:clearImplementationSteps', planId),
+  },
+
   // Export operations
   export: {
     exportPlan: (planId: string, format: string, outputPath: string) =>
@@ -62,6 +115,40 @@ export interface ElectronAPI {
   db: {
     query: (sql: string, params?: unknown[]) => Promise<unknown[]>
     execute: (sql: string, params?: unknown[]) => Promise<unknown>
+  }
+  project: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getAll: () => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    addContextFile: (
+      projectId: string,
+      filePath: string,
+      content?: string
+    ) => Promise<unknown>
+    getContextFiles: (projectId: string) => Promise<unknown[]>
+    removeContextFile: (id: string) => Promise<boolean>
+    updateContextFileContent: (id: string, content: string) => Promise<unknown>
+  }
+  featurePlan: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getByProject: (projectId: string) => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    createVersion: (planId: string, data: unknown) => Promise<unknown>
+    getVersions: (planId: string) => Promise<unknown[]>
+    getVersion: (planId: string, versionNumber: number) => Promise<unknown>
+    addDiscoveredFile: (input: unknown) => Promise<unknown>
+    getDiscoveredFiles: (planId: string) => Promise<unknown[]>
+    removeDiscoveredFile: (id: string) => Promise<boolean>
+    clearDiscoveredFiles: (planId: string) => Promise<boolean>
+    addImplementationStep: (input: unknown) => Promise<unknown>
+    getImplementationSteps: (planId: string) => Promise<unknown[]>
+    updateImplementationStep: (id: string, input: unknown) => Promise<unknown>
+    deleteImplementationStep: (id: string) => Promise<boolean>
+    clearImplementationSteps: (planId: string) => Promise<boolean>
   }
   export: {
     exportPlan: (

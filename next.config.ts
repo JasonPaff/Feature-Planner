@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next'
 
 export default {
-  output: 'export', // Static export for Electron
+  // Note: For Electron apps with dynamic routes and data, we don't use static export
+  // Instead, Next.js runs as a server within Electron
   images: {
     unoptimized: true,
   },
