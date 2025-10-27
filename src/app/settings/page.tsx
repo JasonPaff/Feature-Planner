@@ -1,5 +1,8 @@
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
+import { GeneralPreferences } from '@/components/settings/GeneralPreferences'
+import { UsageStatistics } from '@/components/settings/UsageStatistics'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export default function SettingsPage() {
   return (
@@ -11,37 +14,42 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="max-w-3xl space-y-6">
-        <ApiKeySettings />
+      <Tabs defaultValue="general" className="max-w-4xl">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="api-keys">API Keys</TabsTrigger>
+          <TabsTrigger value="agents">Agents</TabsTrigger>
+          <TabsTrigger value="usage">Usage</TabsTrigger>
+        </TabsList>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Agent Configurations</CardTitle>
-            <CardDescription>
-              Customize agent behavior for refinement, discovery, and planning steps
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Agent configuration UI coming soon...
-            </p>
-          </CardContent>
-        </Card>
+        <TabsContent value="general" className="space-y-6 mt-6">
+          <GeneralPreferences />
+        </TabsContent>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>General Preferences</CardTitle>
-            <CardDescription>
-              Application theme, default settings, and other preferences
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              General preferences UI coming soon...
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+        <TabsContent value="api-keys" className="space-y-6 mt-6">
+          <ApiKeySettings />
+        </TabsContent>
+
+        <TabsContent value="agents" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Agent Configurations</CardTitle>
+              <CardDescription>
+                Customize agent behavior for refinement, discovery, and planning steps
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Agent configuration UI coming soon...
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="usage" className="space-y-6 mt-6">
+          <UsageStatistics />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

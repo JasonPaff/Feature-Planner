@@ -94,6 +94,39 @@ export interface ElectronAPI {
     generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
     testAgent: (agentId: string) => Promise<boolean>
   }
+  preferences: {
+    get: <T>(key: string, defaultValue: T) => Promise<T>
+    getAll: () => Promise<Record<string, any>>
+    set: (key: string, value: any) => Promise<void>
+    setMany: (values: Record<string, any>) => Promise<void>
+    delete: (key: string) => Promise<void>
+    reset: () => Promise<void>
+  }
+  usageStats: {
+    record: (data: {
+      provider: string
+      model: string
+      operation: string
+      tokensUsed: number
+      cost?: number
+      durationMs: number
+      success?: boolean
+      errorMessage?: string
+      projectId?: string
+      featurePlanId?: string
+    }) => Promise<void>
+    getSummary: (startDate: Date, endDate: Date) => Promise<{
+      totalRequests: number
+      totalTokens: number
+      totalCost: number
+      avgDurationMs: number
+      successRate: number
+      byProvider: Record<string, { requests: number; tokens: number; cost: number }>
+      byOperation: Record<string, { requests: number; tokens: number; cost: number }>
+    }>
+    getByProject: (projectId: string) => Promise<unknown[]>
+    getByFeaturePlan: (featurePlanId: string) => Promise<unknown[]>
+  }
 }
 
 declare global {

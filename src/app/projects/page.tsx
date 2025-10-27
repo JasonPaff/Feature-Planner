@@ -8,6 +8,7 @@ import { useDialog } from '@/providers/dialog-provider'
 import { useDebounce } from '@/hooks/use-debounce'
 import { ProjectCard } from '@/components/projects/ProjectCard'
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog'
+import { RecentProjects } from '@/components/projects/RecentProjects'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -154,6 +155,13 @@ export default function ProjectsPage() {
           New Project
         </Button>
       </div>
+
+      {/* Recent Projects */}
+      {projects.length > 0 && (
+        <div className="mb-6">
+          <RecentProjects />
+        </div>
+      )}
 
       {/* Search Bar */}
       {projects.length > 0 && (
