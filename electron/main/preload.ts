@@ -92,6 +92,23 @@ contextBridge.exposeInMainWorld('electron', {
     getVersion: () => ipcRenderer.invoke('app:getVersion'),
     getPath: (name: string) => ipcRenderer.invoke('app:getPath', name),
   },
+
+  // API Key operations
+  apiKey: {
+    set: (provider: string, apiKey: string) =>
+      ipcRenderer.invoke('apiKey:set', provider, apiKey),
+    get: (provider: string) => ipcRenderer.invoke('apiKey:get', provider),
+    isConfigured: (provider: string) =>
+      ipcRenderer.invoke('apiKey:isConfigured', provider),
+    getConfiguredProviders: () =>
+      ipcRenderer.invoke('apiKey:getConfiguredProviders'),
+    getAllSettings: () => ipcRenderer.invoke('apiKey:getAllSettings'),
+    delete: (provider: string) => ipcRenderer.invoke('apiKey:delete', provider),
+    validate: (provider: string) =>
+      ipcRenderer.invoke('apiKey:validate', provider),
+    isEncryptionAvailable: () =>
+      ipcRenderer.invoke('apiKey:isEncryptionAvailable'),
+  },
 })
 
 // Type definitions for the exposed API
@@ -160,6 +177,18 @@ export interface ElectronAPI {
   app: {
     getVersion: () => Promise<string>
     getPath: (name: string) => Promise<string>
+  }
+  apiKey: {
+    set: (provider: string, apiKey: string) => Promise<{ success: boolean }>
+    get: (provider: string) => Promise<string | null>
+    isConfigured: (provider: string) => Promise<boolean>
+    getConfiguredProviders: () => Promise<string[]>
+    getAllSettings: () => Promise<
+      Array<{ provider: string; isConfigured: boolean }>
+    >
+    delete: (provider: string) => Promise<{ success: boolean }>
+    validate: (provider: string) => Promise<boolean>
+    isEncryptionAvailable: () => Promise<boolean>
   }
 }
 

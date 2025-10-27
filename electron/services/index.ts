@@ -5,11 +5,13 @@ import * as fs from 'fs'
 import { ProjectService } from './project.service'
 import { FeaturePlanService } from './feature-plan.service'
 import { FileSystemService } from './file-system.service'
+import { ApiKeyService } from './api-key.service'
 
 let db: Database.Database | null = null
 let projectService: ProjectService | null = null
 let featurePlanService: FeaturePlanService | null = null
 let fileSystemService: FileSystemService | null = null
+let apiKeyService: ApiKeyService | null = null
 
 function runMigrations(database: Database.Database) {
   try {
@@ -77,6 +79,7 @@ export function initializeServices() {
     projectService = new ProjectService(db)
     featurePlanService = new FeaturePlanService(db)
     fileSystemService = new FileSystemService()
+    apiKeyService = new ApiKeyService(db)
 
     console.log('Services initialized. Database path:', dbPath)
     console.log('Database initialized at:', dbPath)
@@ -87,6 +90,7 @@ export function initializeServices() {
     projectService: projectService!,
     featurePlanService: featurePlanService!,
     fileSystemService: fileSystemService!,
+    apiKeyService: apiKeyService!,
   }
 }
 
@@ -111,6 +115,13 @@ export function getFileSystemService(): FileSystemService {
   return fileSystemService
 }
 
+export function getApiKeyService(): ApiKeyService {
+  if (!apiKeyService) {
+    initializeServices()
+  }
+  return apiKeyService!
+}
+
 export function closeServices() {
   if (db) {
     db.close()
@@ -118,5 +129,6 @@ export function closeServices() {
     projectService = null
     featurePlanService = null
     fileSystemService = null
+    apiKeyService = null
   }
 }

@@ -1,3 +1,6 @@
+import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
 export default function SettingsPage() {
   return (
     <div className="container mx-auto p-8">
@@ -8,27 +11,36 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="max-w-2xl space-y-6">
-        <div className="p-6 border rounded-lg">
-          <h2 className="text-xl font-semibold mb-4">AI Provider Settings</h2>
-          <p className="text-sm text-muted-foreground">
-            Configure API keys for Anthropic, OpenAI, and Google AI providers
-          </p>
-        </div>
+      <div className="max-w-3xl space-y-6">
+        <ApiKeySettings />
 
-        <div className="p-6 border rounded-lg">
-          <h2 className="text-xl font-semibold mb-4">Agent Configurations</h2>
-          <p className="text-sm text-muted-foreground">
-            Customize agent behavior for refinement, discovery, and planning steps
-          </p>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Agent Configurations</CardTitle>
+            <CardDescription>
+              Customize agent behavior for refinement, discovery, and planning steps
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Agent configuration UI coming soon...
+            </p>
+          </CardContent>
+        </Card>
 
-        <div className="p-6 border rounded-lg">
-          <h2 className="text-xl font-semibold mb-4">General Preferences</h2>
-          <p className="text-sm text-muted-foreground">
-            Application theme, default settings, and other preferences
-          </p>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>General Preferences</CardTitle>
+            <CardDescription>
+              Application theme, default settings, and other preferences
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              General preferences UI coming soon...
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

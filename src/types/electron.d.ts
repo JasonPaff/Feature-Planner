@@ -64,6 +64,18 @@ export interface ElectronAPI {
     getVersion: () => Promise<string>
     getPath: (name: string) => Promise<string>
   }
+  apiKey: {
+    set: (provider: string, apiKey: string) => Promise<{ success: boolean }>
+    get: (provider: string) => Promise<string | null>
+    isConfigured: (provider: string) => Promise<boolean>
+    getConfiguredProviders: () => Promise<string[]>
+    getAllSettings: () => Promise<
+      Array<{ provider: string; isConfigured: boolean }>
+    >
+    delete: (provider: string) => Promise<{ success: boolean }>
+    validate: (provider: string) => Promise<boolean>
+    isEncryptionAvailable: () => Promise<boolean>
+  }
 }
 
 declare global {
