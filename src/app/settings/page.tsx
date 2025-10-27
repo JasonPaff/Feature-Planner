@@ -1,7 +1,7 @@
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
 import { GeneralPreferences } from '@/components/settings/GeneralPreferences'
 import { UsageStatistics } from '@/components/settings/UsageStatistics'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AgentConfigurations } from '@/components/settings/AgentConfigurations'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export default function SettingsPage() {
@@ -31,19 +31,7 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="agents" className="space-y-6 mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Agent Configurations</CardTitle>
-              <CardDescription>
-                Customize agent behavior for refinement, discovery, and planning steps
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Agent configuration UI coming soon...
-              </p>
-            </CardContent>
-          </Card>
+          <AgentConfigurations />
         </TabsContent>
 
         <TabsContent value="usage" className="space-y-6 mt-6">

@@ -90,11 +90,12 @@ export function initializeServices() {
     preferencesService = new PreferencesService(db)
     usageStatsService = new UsageStatsService(db)
 
-    // Create default agent configurations if they don't exist
-    createDefaultAgentConfigs(agentConfigService)
+    // Initialize default agent configurations if they don't exist
+    agentConfigService.initializeDefaults().catch(err => {
+      console.error('Failed to initialize default agent configurations:', err)
+    })
 
     console.log('Services initialized. Database path:', dbPath)
-    console.log('Database initialized at:', dbPath)
   }
 
   return {
@@ -109,53 +110,6 @@ export function initializeServices() {
   }
 }
 
-async function createDefaultAgentConfigs(service: AgentConfigService) {
-  try {
-    // Check if any configs exist
-    const existingConfigs = await service.getAllConfigs()
-
-    if (existingConfigs.length === 0) {
-      console.log('Creating default agent configurations...')
-
-      // Default refinement agent
-      await service.createConfig({
-        name: 'Default Refinement Agent',
-        stepType: 'refinement',
-        provider: 'anthropic',
-        modelName: 'claude-3-5-sonnet-20241022',
-        temperature: 0.7,
-        maxTokens: 4000,
-        isDefault: true,
-      })
-
-      // Default discovery agent
-      await service.createConfig({
-        name: 'Default Discovery Agent',
-        stepType: 'discovery',
-        provider: 'anthropic',
-        modelName: 'claude-3-5-sonnet-20241022',
-        temperature: 0.5,
-        maxTokens: 8000,
-        isDefault: true,
-      })
-
-      // Default planning agent
-      await service.createConfig({
-        name: 'Default Planning Agent',
-        stepType: 'planning',
-        provider: 'anthropic',
-        modelName: 'claude-3-5-sonnet-20241022',
-        temperature: 0.7,
-        maxTokens: 8000,
-        isDefault: true,
-      })
-
-      console.log('Default agent configurations created')
-    }
-  } catch (error) {
-    console.error('Error creating default agent configs:', error)
-  }
-}
 
 export function getProjectService(): ProjectService {
   if (!projectService) {
