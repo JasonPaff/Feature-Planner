@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, Plus, Folder, Calendar, FileText, Loader2 } from 'lucide-react'
-import { useProjects } from '@/hooks/use-projects'
+import { useProjectStore } from '@/stores/project-store'
 import { useFeaturePlans } from '@/hooks/use-feature-plans'
 import { useToast } from '@/hooks/use-toast'
 import type { Project } from '@/lib/repositories/project.repository'
@@ -31,7 +31,7 @@ export default function ProjectDetailPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [planToDelete, setPlanToDelete] = useState<string | null>(null)
 
-  const { getProject } = useProjects()
+  const getProject = useProjectStore((state) => state.getProject)
   const { plans, fetchPlans, deletePlan } = useFeaturePlans(projectId)
   const { toast } = useToast()
 

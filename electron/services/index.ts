@@ -11,6 +11,51 @@ let projectService: ProjectService | null = null
 let featurePlanService: FeaturePlanService | null = null
 let fileSystemService: FileSystemService | null = null
 
+function runMigrations(database: Database.Database) {
+  try {
+    // Check if the projects table exists
+    const tables = database.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='projects'"
+    ).all()
+
+    if (tables.length === 0) {
+      console.log('Running database migrations...')
+
+      // Get the migrations directory path - need to handle both dev and production
+      let migrationsPath: string
+      if (process.env.NODE_ENV === 'development') {
+        // In development, migrations are in the project root
+        migrationsPath = path.join(process.cwd(), 'migrations', '0000_foamy_toad_men.sql')
+      } else {
+        // In production, migrations should be bundled with the app
+        migrationsPath = path.join(__dirname, '..', '..', 'migrations', '0000_foamy_toad_men.sql')
+      }
+
+      // Read and execute the migration file
+      if (fs.existsSync(migrationsPath)) {
+        const migrationSQL = fs.readFileSync(migrationsPath, 'utf-8')
+
+        // Split by statement-breakpoint and execute each statement
+        const statements = migrationSQL
+          .split('--> statement-breakpoint')
+          .map(s => s.trim())
+          .filter(s => s.length > 0)
+
+        for (const statement of statements) {
+          database.exec(statement)
+        }
+
+        console.log('Database migrations completed successfully')
+      } else {
+        console.error('Migration file not found at:', migrationsPath)
+      }
+    }
+  } catch (error) {
+    console.error('Error running migrations:', error)
+    throw error
+  }
+}
+
 export function initializeServices() {
   if (!db) {
     // Ensure data directory exists
@@ -25,12 +70,16 @@ export function initializeServices() {
     db = new Database(dbPath)
     db.pragma('journal_mode = WAL')
 
+    // Run migrations to ensure database schema is up to date
+    runMigrations(db)
+
     // Initialize services
     projectService = new ProjectService(db)
     featurePlanService = new FeaturePlanService(db)
     fileSystemService = new FileSystemService()
 
     console.log('Services initialized. Database path:', dbPath)
+    console.log('Database initialized at:', dbPath)
   }
 
   return {

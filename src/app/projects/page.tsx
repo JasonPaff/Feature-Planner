@@ -1,14 +1,16 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import { Plus, Search, FolderPlus, Loader2 } from 'lucide-react'
-import { useProjects } from '@/hooks/use-projects'
+import { useState, useMemo, useEffect } from 'react'
+import { Plus, Search, FolderPlus, Loader2, FolderOpen } from 'lucide-react'
+import { useProjectStore } from '@/stores/project-store'
 import { useToast } from '@/hooks/use-toast'
 import { useDialog } from '@/providers/dialog-provider'
 import { ProjectCard } from '@/components/projects/ProjectCard'
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -22,11 +24,20 @@ export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [projectToEdit, setProjectToEdit] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({ name: '', description: '', rootPath: '' })
+  const [editLoading, setEditLoading] = useState(false)
 
-  const { projects, loading, deleteProject } = useProjects()
+  const { projects, loading, fetchProjects, deleteProject, updateProject } = useProjectStore()
   const { toast } = useToast()
   const { createProjectDialogOpen, openCreateProjectDialog, closeCreateProjectDialog } =
     useDialog()
+
+  // Fetch projects on mount
+  useEffect(() => {
+    fetchProjects()
+  }, [fetchProjects])
 
   // Filter projects based on search query
   const filteredProjects = useMemo(() => {
@@ -63,6 +74,62 @@ export default function ProjectsPage() {
         description: error instanceof Error ? error.message : 'Failed to delete project',
         variant: 'destructive',
       })
+    }
+  }
+
+  const handleEdit = (id: string) => {
+    const project = projects.find((p) => p.id === id)
+    if (project) {
+      setProjectToEdit(id)
+      setEditForm({
+        name: project.name,
+        description: project.description || '',
+        rootPath: project.rootPath,
+      })
+      setEditDialogOpen(true)
+    }
+  }
+
+  const handleSelectDirectory = async () => {
+    try {
+      const selectedPath = await window.electron.dialog.selectDirectory()
+      if (selectedPath) {
+        setEditForm((prev) => ({ ...prev, rootPath: selectedPath }))
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to select directory',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  const confirmEdit = async () => {
+    if (!projectToEdit) return
+
+    setEditLoading(true)
+    try {
+      await updateProject(projectToEdit, {
+        name: editForm.name.trim(),
+        description: editForm.description.trim() || undefined,
+        rootPath: editForm.rootPath.trim(),
+      })
+      toast({
+        title: 'Success',
+        description: 'Project updated successfully',
+      })
+      setEditDialogOpen(false)
+      setProjectToEdit(null)
+      setEditForm({ name: '', description: '', rootPath: '' })
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to update project',
+        variant: 'destructive',
+      })
+    } finally {
+      setEditLoading(false)
     }
   }
 
@@ -132,6 +199,7 @@ export default function ProjectsPage() {
               project={project}
               planCount={0} // TODO: Add plan count
               onDelete={handleDelete}
+              onEdit={handleEdit}
             />
           ))}
         </div>
@@ -176,6 +244,84 @@ export default function ProjectsPage() {
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Edit Project</DialogTitle>
+            <DialogDescription>
+              Update the project details below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {/* Project Name */}
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">
+                Project Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="edit-name"
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                placeholder="My Awesome Project"
+                disabled={editLoading}
+              />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Description</Label>
+              <Textarea
+                id="edit-description"
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                placeholder="A brief description of your project..."
+                rows={3}
+                disabled={editLoading}
+              />
+            </div>
+
+            {/* Root Path */}
+            <div className="space-y-2">
+              <Label htmlFor="edit-rootPath">
+                Project Root Directory <span className="text-destructive">*</span>
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="edit-rootPath"
+                  value={editForm.rootPath}
+                  onChange={(e) => setEditForm({ ...editForm, rootPath: e.target.value })}
+                  placeholder="/path/to/project"
+                  disabled={editLoading}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleSelectDirectory}
+                  disabled={editLoading}
+                >
+                  <FolderOpen className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditDialogOpen(false)}
+              disabled={editLoading}
+            >
+              Cancel
+            </Button>
+            <Button onClick={confirmEdit} disabled={editLoading}>
+              {editLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Changes
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { FolderOpen, Loader2 } from 'lucide-react'
-import { useProjects } from '@/hooks/use-projects'
+import { useProjectStore } from '@/stores/project-store'
 import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
@@ -37,7 +37,7 @@ export function CreateProjectDialog({
     rootPath?: string
   }>({})
 
-  const { createProject } = useProjects()
+  const createProject = useProjectStore((state) => state.createProject)
   const { toast } = useToast()
 
   const handleSelectDirectory = async () => {

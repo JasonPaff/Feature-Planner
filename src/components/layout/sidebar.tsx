@@ -47,14 +47,6 @@ export function Sidebar() {
       <div className="flex h-14 items-center border-b px-4">
         <h1 className="text-lg font-semibold">Feature Planner</h1>
       </div>
-
-      <div className="p-4">
-        <Button className="w-full" size="sm" onClick={openCreateProjectDialog}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Project
-        </Button>
-      </div>
-
       <Separator />
 
       <ScrollArea className="flex-1 px-3 py-4">
