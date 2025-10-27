@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": [
+    "Playwright",
+    "Ref"
+  ]
+}
