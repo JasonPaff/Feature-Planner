@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Plus, Folder, Calendar, FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, Plus, Folder, Calendar, FileText, Loader2, Settings } from 'lucide-react'
 import { useProjectStore } from '@/stores/project-store'
 import { useFeaturePlans } from '@/hooks/use-feature-plans'
 import { useToast } from '@/hooks/use-toast'
 import type { Project } from '@/lib/repositories/project.repository'
 import { FeaturePlanCard } from '@/components/projects/FeaturePlanCard'
 import { CreateFeaturePlanDialog } from '@/components/projects/CreateFeaturePlanDialog'
+import { ProjectContextManager } from '@/components/projects/ProjectContextManager'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -32,6 +33,7 @@ export default function ProjectDetailPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [planToDelete, setPlanToDelete] = useState<string | null>(null)
   const [createPlanDialogOpen, setCreatePlanDialogOpen] = useState(false)
+  const [contextManagerOpen, setContextManagerOpen] = useState(false)
 
   const getProject = useProjectStore((state) => state.getProject)
   const { plans, fetchPlans, deletePlan } = useFeaturePlans(projectId)
@@ -136,6 +138,15 @@ export default function ProjectDetailPage() {
               {project.description || 'No description'}
             </p>
           </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setContextManagerOpen(true)}
+            >
+              <Settings className="mr-2 h-4 w-4" />
+              Context Files
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -226,6 +237,14 @@ export default function ProjectDetailPage() {
         projectId={projectId}
         open={createPlanDialogOpen}
         onOpenChange={setCreatePlanDialogOpen}
+      />
+
+      {/* Project Context Manager */}
+      <ProjectContextManager
+        projectId={projectId}
+        rootPath={project.rootPath}
+        open={contextManagerOpen}
+        onOpenChange={setContextManagerOpen}
       />
 
       {/* Delete Plan Confirmation Dialog */}

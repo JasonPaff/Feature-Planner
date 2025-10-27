@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Loader2, Sparkles, Search, Plus, X, FileText, AlertCircle } from 'lucide-react'
+import { Loader2, Sparkles, Search, Plus, X, FileText, AlertCircle, Eye, Filter } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,6 +28,8 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { useToast } from '@/hooks/use-toast'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useAgentConfigs } from '@/hooks/use-agent-configs'
+import { FilePreviewDialog } from './FilePreviewDialog'
+import { SmartRediscoveryDialog } from './SmartRediscoveryDialog'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 import type { DiscoveryOutput } from '@/lib/ai/agent-orchestration.service'
 
@@ -71,8 +73,15 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedSearchQuery = useDebounce(searchQuery, 300)
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
+  const [roleFilter, setRoleFilter] = useState<string>('all')
+  const [customFilter, setCustomFilter] = useState('')
+  const debouncedCustomFilter = useDebounce(customFilter, 300)
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false)
+  const [showRediscoveryDialog, setShowRediscoveryDialog] = useState(false)
+  const [previewFile, setPreviewFile] = useState<DiscoveredFile | null>(null)
   const [newFile, setNewFile] = useState({
     filePath: '',
     priority: 'medium' as const,
@@ -270,20 +279,54 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
     }
   }
 
-  // Filter files based on debounced search and priority
+  const handlePreviewFile = (file: DiscoveredFile) => {
+    setPreviewFile(file)
+    setShowPreviewDialog(true)
+  }
+
+  const handleRediscoveryComplete = (newFiles: DiscoveredFile[]) => {
+    setDiscoveredFiles(newFiles)
+  }
+
+  // Get unique roles for the role filter
+  const uniqueRoles = useMemo(() => {
+    const roles = new Set(discoveredFiles.map((f) => f.role))
+    return Array.from(roles).sort()
+  }, [discoveredFiles])
+
+  // Filter files based on debounced search, priority, role, and custom filter
   const filteredFiles = useMemo(() => {
     return discoveredFiles.filter((file) => {
+      // Basic search
       const matchesSearch =
         debouncedSearchQuery === '' ||
         file.filePath.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
-        file.role.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+        file.role.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+        file.relevanceDescription.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
 
+      // Priority filter
       const matchesPriority =
         priorityFilter === 'all' || file.priority === priorityFilter
 
-      return matchesSearch && matchesPriority
+      // Role filter
+      const matchesRole = roleFilter === 'all' || file.role === roleFilter
+
+      // Custom filter (advanced)
+      let matchesCustom = true
+      if (debouncedCustomFilter.trim()) {
+        const customLower = debouncedCustomFilter.toLowerCase()
+        matchesCustom =
+          file.filePath.toLowerCase().includes(customLower) ||
+          file.role.toLowerCase().includes(customLower) ||
+          file.relevanceDescription.toLowerCase().includes(customLower) ||
+          file.currentFunctionality.toLowerCase().includes(customLower) ||
+          file.keyExports.toLowerCase().includes(customLower) ||
+          file.featureRelationship.toLowerCase().includes(customLower)
+      }
+
+      return matchesSearch && matchesPriority && matchesRole && matchesCustom
     })
-  }, [discoveredFiles, debouncedSearchQuery, priorityFilter])
+  }, [discoveredFiles, debouncedSearchQuery, priorityFilter, roleFilter, debouncedCustomFilter])
 
   const hasDiscoveredFiles = discoveredFiles.length > 0
 
@@ -364,136 +407,183 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
         ) : (
           <div className="space-y-4">
             {/* Actions Bar */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 flex-1">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search files..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9"
-                  />
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 flex-1">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search files..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+
+                  <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Priority" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Priority</SelectItem>
+                      <SelectItem value="critical">Critical</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="low">Low</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Roles</SelectItem>
+                      {uniqueRoles.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {role}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                  >
+                    <Filter className="h-4 w-4 mr-1" />
+                    {showAdvancedFilters ? 'Hide' : 'Advanced'}
+                  </Button>
                 </div>
 
-                <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="Priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Priority</SelectItem>
-                    <SelectItem value="critical">Critical</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="low">Low</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+                <div className="flex gap-2">
+                  <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add File
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Add File Manually</DialogTitle>
+                        <DialogDescription>
+                          Add a file that should be included in the implementation
+                        </DialogDescription>
+                      </DialogHeader>
 
-              <div className="flex gap-2">
-                <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <Plus className="h-4 w-4 mr-1" />
-                      Add File
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Add File Manually</DialogTitle>
-                      <DialogDescription>
-                        Add a file that should be included in the implementation
-                      </DialogDescription>
-                    </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="filePath">File Path *</Label>
+                          <div className="flex gap-2">
+                            <Input
+                              id="filePath"
+                              value={newFile.filePath}
+                              onChange={(e) =>
+                                setNewFile((prev) => ({
+                                  ...prev,
+                                  filePath: e.target.value,
+                                }))
+                              }
+                              placeholder="src/components/Example.tsx"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleBrowseFile}
+                            >
+                              Browse
+                            </Button>
+                          </div>
+                        </div>
 
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="filePath">File Path *</Label>
-                        <div className="flex gap-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="priority">Priority *</Label>
+                          <Select
+                            value={newFile.priority}
+                            onValueChange={(value: any) =>
+                              setNewFile((prev) => ({ ...prev, priority: value }))
+                            }
+                          >
+                            <SelectTrigger id="priority">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="critical">Critical</SelectItem>
+                              <SelectItem value="high">High</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="low">Low</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="role">Role *</Label>
                           <Input
-                            id="filePath"
-                            value={newFile.filePath}
+                            id="role"
+                            value={newFile.role}
+                            onChange={(e) =>
+                              setNewFile((prev) => ({ ...prev, role: e.target.value }))
+                            }
+                            placeholder="e.g., API endpoint, UI component, data model"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="relevance">Relevance *</Label>
+                          <Textarea
+                            id="relevance"
+                            value={newFile.relevanceDescription}
                             onChange={(e) =>
                               setNewFile((prev) => ({
                                 ...prev,
-                                filePath: e.target.value,
+                                relevanceDescription: e.target.value,
                               }))
                             }
-                            placeholder="src/components/Example.tsx"
+                            placeholder="Why this file is relevant to the feature"
+                            rows={3}
                           />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleBrowseFile}
-                          >
-                            Browse
-                          </Button>
                         </div>
                       </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="priority">Priority *</Label>
-                        <Select
-                          value={newFile.priority}
-                          onValueChange={(value: any) =>
-                            setNewFile((prev) => ({ ...prev, priority: value }))
-                          }
-                        >
-                          <SelectTrigger id="priority">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="critical">Critical</SelectItem>
-                            <SelectItem value="high">High</SelectItem>
-                            <SelectItem value="medium">Medium</SelectItem>
-                            <SelectItem value="low">Low</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+                          Cancel
+                        </Button>
+                        <Button onClick={handleAddFile}>Add File</Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="role">Role *</Label>
-                        <Input
-                          id="role"
-                          value={newFile.role}
-                          onChange={(e) =>
-                            setNewFile((prev) => ({ ...prev, role: e.target.value }))
-                          }
-                          placeholder="e.g., API endpoint, UI component, data model"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="relevance">Relevance *</Label>
-                        <Textarea
-                          id="relevance"
-                          value={newFile.relevanceDescription}
-                          onChange={(e) =>
-                            setNewFile((prev) => ({
-                              ...prev,
-                              relevanceDescription: e.target.value,
-                            }))
-                          }
-                          placeholder="Why this file is relevant to the feature"
-                          rows={3}
-                        />
-                      </div>
-                    </div>
-
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setShowAddDialog(false)}>
-                        Cancel
-                      </Button>
-                      <Button onClick={handleAddFile}>Add File</Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-
-                <Button variant="outline" size="sm" onClick={handleDiscover}>
-                  <Sparkles className="h-4 w-4 mr-1" />
-                  Re-discover
-                </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowRediscoveryDialog(true)}
+                  >
+                    <Sparkles className="h-4 w-4 mr-1" />
+                    Smart Re-discover
+                  </Button>
+                </div>
               </div>
+
+              {/* Advanced Filters */}
+              {showAdvancedFilters && (
+                <div className="space-y-2">
+                  <Label htmlFor="customFilter" className="text-sm">
+                    Custom Filter Expression
+                  </Label>
+                  <Input
+                    id="customFilter"
+                    placeholder="Search across all file properties..."
+                    value={customFilter}
+                    onChange={(e) => setCustomFilter(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Searches in file path, role, relevance, functionality, exports, and relationships
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Stats */}
@@ -537,7 +627,7 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
                                 {file.filePath}
                               </code>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <Badge
                                 className={`${priorityColors[file.priority]} text-white`}
                               >
@@ -549,13 +639,24 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveFile(file)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handlePreviewFile(file)}
+                              title="Preview file"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveFile(file)}
+                              title="Remove file"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
 
                         {/* Details */}
@@ -613,6 +714,29 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
           </Button>
         </div>
       </div>
+
+      {/* File Preview Dialog */}
+      {previewFile && (
+        <FilePreviewDialog
+          open={showPreviewDialog}
+          onOpenChange={setShowPreviewDialog}
+          filePath={previewFile.filePath}
+          absolutePath={previewFile.absolutePath}
+          projectPath={projectPath}
+        />
+      )}
+
+      {/* Smart Re-discovery Dialog */}
+      <SmartRediscoveryDialog
+        open={showRediscoveryDialog}
+        onOpenChange={setShowRediscoveryDialog}
+        planId={plan.id}
+        refinedRequest={plan.refinedRequest || ''}
+        projectPath={projectPath}
+        selectedAgentId={selectedAgentId || ''}
+        existingFiles={discoveredFiles}
+        onRediscoveryComplete={handleRediscoveryComplete}
+      />
     </Card>
   )
 }
