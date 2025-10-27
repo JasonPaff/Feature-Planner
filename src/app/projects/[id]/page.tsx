@@ -8,6 +8,7 @@ import { useFeaturePlans } from '@/hooks/use-feature-plans'
 import { useToast } from '@/hooks/use-toast'
 import type { Project } from '@/lib/repositories/project.repository'
 import { FeaturePlanCard } from '@/components/projects/FeaturePlanCard'
+import { CreateFeaturePlanDialog } from '@/components/projects/CreateFeaturePlanDialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -30,6 +31,7 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [planToDelete, setPlanToDelete] = useState<string | null>(null)
+  const [createPlanDialogOpen, setCreatePlanDialogOpen] = useState(false)
 
   const getProject = useProjectStore((state) => state.getProject)
   const { plans, fetchPlans, deletePlan } = useFeaturePlans(projectId)
@@ -185,7 +187,7 @@ export default function ProjectDetailPage() {
             Manage and create feature implementation plans
           </p>
         </div>
-        <Button>
+        <Button onClick={() => setCreatePlanDialogOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Feature Plan
         </Button>
@@ -200,7 +202,7 @@ export default function ProjectDetailPage() {
             <p className="text-sm text-muted-foreground mb-4">
               Create your first feature plan to start planning your implementation
             </p>
-            <Button>
+            <Button onClick={() => setCreatePlanDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Create Feature Plan
             </Button>
@@ -218,6 +220,13 @@ export default function ProjectDetailPage() {
           ))}
         </div>
       )}
+
+      {/* Create Feature Plan Dialog */}
+      <CreateFeaturePlanDialog
+        projectId={projectId}
+        open={createPlanDialogOpen}
+        onOpenChange={setCreatePlanDialogOpen}
+      />
 
       {/* Delete Plan Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

@@ -109,6 +109,33 @@ contextBridge.exposeInMainWorld('electron', {
     isEncryptionAvailable: () =>
       ipcRenderer.invoke('apiKey:isEncryptionAvailable'),
   },
+
+  // Agent Config operations
+  agentConfig: {
+    create: (input: unknown) => ipcRenderer.invoke('agentConfig:create', input),
+    get: (id: string) => ipcRenderer.invoke('agentConfig:get', id),
+    getByStepType: (stepType: string) =>
+      ipcRenderer.invoke('agentConfig:getByStepType', stepType),
+    getDefault: (stepType: string) =>
+      ipcRenderer.invoke('agentConfig:getDefault', stepType),
+    getAll: () => ipcRenderer.invoke('agentConfig:getAll'),
+    update: (id: string, input: unknown) =>
+      ipcRenderer.invoke('agentConfig:update', id, input),
+    delete: (id: string) => ipcRenderer.invoke('agentConfig:delete', id),
+    setAsDefault: (id: string) =>
+      ipcRenderer.invoke('agentConfig:setAsDefault', id),
+  },
+
+  // AI Orchestration operations
+  ai: {
+    refineFeatureRequest: (agentId: string, input: unknown) =>
+      ipcRenderer.invoke('ai:refineFeatureRequest', agentId, input),
+    discoverFiles: (agentId: string, input: unknown) =>
+      ipcRenderer.invoke('ai:discoverFiles', agentId, input),
+    generateImplementationPlan: (agentId: string, input: unknown) =>
+      ipcRenderer.invoke('ai:generateImplementationPlan', agentId, input),
+    testAgent: (agentId: string) => ipcRenderer.invoke('ai:testAgent', agentId),
+  },
 })
 
 // Type definitions for the exposed API
@@ -189,6 +216,22 @@ export interface ElectronAPI {
     delete: (provider: string) => Promise<{ success: boolean }>
     validate: (provider: string) => Promise<boolean>
     isEncryptionAvailable: () => Promise<boolean>
+  }
+  agentConfig: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getByStepType: (stepType: string) => Promise<unknown[]>
+    getDefault: (stepType: string) => Promise<unknown>
+    getAll: () => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    setAsDefault: (id: string) => Promise<unknown>
+  }
+  ai: {
+    refineFeatureRequest: (agentId: string, input: unknown) => Promise<unknown>
+    discoverFiles: (agentId: string, input: unknown) => Promise<unknown>
+    generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
+    testAgent: (agentId: string) => Promise<boolean>
   }
 }
 

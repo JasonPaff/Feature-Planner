@@ -6,12 +6,14 @@ import { ProjectService } from './project.service'
 import { FeaturePlanService } from './feature-plan.service'
 import { FileSystemService } from './file-system.service'
 import { ApiKeyService } from './api-key.service'
+import { AgentConfigService } from './agent-config.service'
 
 let db: Database.Database | null = null
 let projectService: ProjectService | null = null
 let featurePlanService: FeaturePlanService | null = null
 let fileSystemService: FileSystemService | null = null
 let apiKeyService: ApiKeyService | null = null
+let agentConfigService: AgentConfigService | null = null
 
 function runMigrations(database: Database.Database) {
   try {
@@ -80,6 +82,10 @@ export function initializeServices() {
     featurePlanService = new FeaturePlanService(db)
     fileSystemService = new FileSystemService()
     apiKeyService = new ApiKeyService(db)
+    agentConfigService = new AgentConfigService(db)
+
+    // Create default agent configurations if they don't exist
+    createDefaultAgentConfigs(agentConfigService)
 
     console.log('Services initialized. Database path:', dbPath)
     console.log('Database initialized at:', dbPath)
@@ -91,6 +97,55 @@ export function initializeServices() {
     featurePlanService: featurePlanService!,
     fileSystemService: fileSystemService!,
     apiKeyService: apiKeyService!,
+    agentConfigService: agentConfigService!,
+  }
+}
+
+async function createDefaultAgentConfigs(service: AgentConfigService) {
+  try {
+    // Check if any configs exist
+    const existingConfigs = await service.getAllConfigs()
+
+    if (existingConfigs.length === 0) {
+      console.log('Creating default agent configurations...')
+
+      // Default refinement agent
+      await service.createConfig({
+        name: 'Default Refinement Agent',
+        stepType: 'refinement',
+        provider: 'anthropic',
+        modelName: 'claude-3-5-sonnet-20241022',
+        temperature: 0.7,
+        maxTokens: 4000,
+        isDefault: true,
+      })
+
+      // Default discovery agent
+      await service.createConfig({
+        name: 'Default Discovery Agent',
+        stepType: 'discovery',
+        provider: 'anthropic',
+        modelName: 'claude-3-5-sonnet-20241022',
+        temperature: 0.5,
+        maxTokens: 8000,
+        isDefault: true,
+      })
+
+      // Default planning agent
+      await service.createConfig({
+        name: 'Default Planning Agent',
+        stepType: 'planning',
+        provider: 'anthropic',
+        modelName: 'claude-3-5-sonnet-20241022',
+        temperature: 0.7,
+        maxTokens: 8000,
+        isDefault: true,
+      })
+
+      console.log('Default agent configurations created')
+    }
+  } catch (error) {
+    console.error('Error creating default agent configs:', error)
   }
 }
 
@@ -122,6 +177,13 @@ export function getApiKeyService(): ApiKeyService {
   return apiKeyService!
 }
 
+export function getAgentConfigService(): AgentConfigService {
+  if (!agentConfigService) {
+    initializeServices()
+  }
+  return agentConfigService!
+}
+
 export function closeServices() {
   if (db) {
     db.close()
@@ -130,5 +192,6 @@ export function closeServices() {
     featurePlanService = null
     fileSystemService = null
     apiKeyService = null
+    agentConfigService = null
   }
 }

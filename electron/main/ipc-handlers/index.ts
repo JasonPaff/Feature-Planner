@@ -5,6 +5,8 @@ import { setupAppHandlers } from './app-handlers'
 import { setupProjectHandlers } from './project-handlers'
 import { setupFeaturePlanHandlers } from './feature-plan-handlers'
 import { setupApiKeyHandlers } from './api-key-handlers'
+import { setupAgentConfigHandlers } from './agent-config-handlers'
+import { setupAIOrchestrationHandlers } from './ai-orchestration-handlers'
 
 export function setupIpcHandlers() {
   setupFsHandlers()
@@ -14,4 +16,6 @@ export function setupIpcHandlers() {
   setupProjectHandlers()
   setupFeaturePlanHandlers()
   setupApiKeyHandlers()
+  setupAgentConfigHandlers()
+  setupAIOrchestrationHandlers()
 }
