@@ -5,11 +5,7 @@ const nextConfig = {
     unoptimized: true
   },
   transpilePackages: ['ai'],
-  // Disable ESLint during builds (we'll run it separately)
-  eslint: {
-    ignoreDuringBuilds: false
-  },
-  // Disable TypeScript checks during builds (we'll run it separately)
+  // TypeScript checks during builds
   typescript: {
     ignoreBuildErrors: false
   }

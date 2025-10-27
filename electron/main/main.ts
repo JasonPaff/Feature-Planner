@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
 import { setupIpcHandlers } from './ipc-handlers'
+import { initializeServices, closeServices } from '../services'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -19,7 +20,8 @@ function createWindow() {
     title: 'Feature Planning Assistant',
   })
 
-  // Setup IPC handlers
+  // Initialize services and setup IPC handlers
+  initializeServices()
   setupIpcHandlers()
 
   if (process.env.NODE_ENV === 'development') {
@@ -45,7 +47,12 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  closeServices()
   if (process.platform !== 'darwin') {
     app.quit()
   }
+})
+
+app.on('before-quit', () => {
+  closeServices()
 })
