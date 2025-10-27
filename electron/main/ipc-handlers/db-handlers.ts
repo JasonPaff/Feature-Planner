@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import { getDbService } from '../services/db.service'
+import { getDbService } from '../../services/db.service'
 
 export function setupDbHandlers() {
   const dbService = getDbService()
