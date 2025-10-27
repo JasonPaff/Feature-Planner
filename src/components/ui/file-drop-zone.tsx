@@ -63,7 +63,10 @@ export function FileDropZone({
           const entry = item.webkitGetAsEntry()
           if (entry) {
             if (entry.isFile) {
-              files.push((entry as any).fullPath || entry.name)
+              const filePath = (entry as any).fullPath || entry.name
+              if (filePath) {
+                files.push(filePath)
+              }
             } else if (entry.isDirectory) {
               // For directories, we would need to use the electron file system API
               // to get all files in the directory
@@ -89,7 +92,7 @@ export function FileDropZone({
       if (validFiles.length > 0) {
         const newFiles = multiple
           ? [...selectedFiles, ...validFiles].slice(0, maxFiles)
-          : [validFiles[0]]
+          : validFiles[0] ? [validFiles[0]] : []
 
         setSelectedFiles(newFiles)
         onFilesSelected(newFiles)

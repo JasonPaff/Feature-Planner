@@ -8,6 +8,8 @@ import { setupApiKeyHandlers } from './api-key-handlers'
 import { setupAgentConfigHandlers } from './agent-config-handlers'
 import { setupAIOrchestrationHandlers } from './ai-orchestration-handlers'
 import { setupExportHandlers } from './export-handlers'
+import { setupPreferencesHandlers } from './preferences-handlers'
+import { setupUsageStatsHandlers } from './usage-stats-handlers'
 
 export function setupIpcHandlers() {
   setupFsHandlers()
@@ -20,4 +22,6 @@ export function setupIpcHandlers() {
   setupAgentConfigHandlers()
   setupAIOrchestrationHandlers()
   setupExportHandlers()
+  setupPreferencesHandlers()
+  setupUsageStatsHandlers()
 }

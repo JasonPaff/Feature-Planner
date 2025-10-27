@@ -97,4 +97,28 @@ CREATE TABLE `api_settings` (
 	`updated_at` integer DEFAULT (unixepoch()) NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `preferences` (
+	`id` text PRIMARY KEY NOT NULL,
+	`key` text NOT NULL,
+	`value` text,
+	`updated_at` integer DEFAULT (unixepoch()) NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `usage_stats` (
+	`id` text PRIMARY KEY NOT NULL,
+	`provider` text NOT NULL,
+	`model` text NOT NULL,
+	`operation` text NOT NULL,
+	`tokens_used` integer NOT NULL,
+	`cost` real,
+	`duration_ms` integer NOT NULL,
+	`success` integer DEFAULT true NOT NULL,
+	`error_message` text,
+	`project_id` text,
+	`feature_plan_id` text,
+	`created_at` integer DEFAULT (unixepoch()) NOT NULL
+);
+--> statement-breakpoint
 CREATE UNIQUE INDEX `api_settings_provider_unique` ON `api_settings` (`provider`);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `preferences_key_unique` ON `preferences` (`key`);

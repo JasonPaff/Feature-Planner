@@ -50,7 +50,7 @@ export function usePreferences() {
     []
   )
 
-  const setMany = useCallback(async (values: Record<PreferenceKeyType, any>): Promise<void> => {
+  const setMany = useCallback(async (values: Partial<Record<PreferenceKeyType, any>>): Promise<void> => {
     try {
       await window.electron.preferences.setMany(values)
       setPreferences((prev) => ({ ...prev, ...values }))

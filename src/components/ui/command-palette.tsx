@@ -85,7 +85,10 @@ export function CommandPalette() {
         setSelectedIndex((prev) => (prev - 1 + results.length) % results.length)
       } else if (e.key === 'Enter' && results.length > 0) {
         e.preventDefault()
-        handleSelectResult(results[selectedIndex])
+        const selectedResult = results[selectedIndex]
+        if (selectedResult) {
+          handleSelectResult(selectedResult)
+        }
       }
     }
 

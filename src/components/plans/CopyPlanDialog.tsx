@@ -67,26 +67,26 @@ export function CopyPlanDialog({
     setLoading(true)
     try {
       // Get the source plan data
-      const sourcePlan = await window.electron.featurePlan.get(planId)
+      const sourcePlan = await window.electron.featurePlan.get(planId) as any
       if (!sourcePlan) {
         throw new Error('Source plan not found')
       }
 
       // Get discovered files
-      const discoveredFiles = await window.electron.featurePlan.getDiscoveredFiles(planId)
+      const discoveredFiles = (await window.electron.featurePlan.getDiscoveredFiles(planId)) as any[]
 
       // Get implementation steps
-      const implementationSteps = await window.electron.featurePlan.getImplementationSteps(planId)
+      const implementationSteps = (await window.electron.featurePlan.getImplementationSteps(planId)) as any[]
 
       // Create new plan in target project
-      const newPlan = await window.electron.featurePlan.create({
+      const newPlan = (await window.electron.featurePlan.create({
         projectId: targetProjectId,
         title: `${sourcePlan.title} (Copy)`,
         originalRequest: sourcePlan.originalRequest,
         refinedRequest: sourcePlan.refinedRequest,
         currentStep: sourcePlan.currentStep,
         status: 'draft', // Reset to draft
-      })
+      })) as any
 
       // Copy discovered files
       for (const file of discoveredFiles) {

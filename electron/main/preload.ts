@@ -140,6 +140,41 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.invoke('ai:generateImplementationPlan', agentId, input),
     testAgent: (agentId: string) => ipcRenderer.invoke('ai:testAgent', agentId),
   },
+
+  // Preferences operations
+  preferences: {
+    get: <T>(key: string, defaultValue: T) =>
+      ipcRenderer.invoke('preferences:get', key, defaultValue),
+    getAll: () => ipcRenderer.invoke('preferences:getAll'),
+    set: (key: string, value: any) =>
+      ipcRenderer.invoke('preferences:set', key, value),
+    setMany: (values: Record<string, any>) =>
+      ipcRenderer.invoke('preferences:setMany', values),
+    delete: (key: string) => ipcRenderer.invoke('preferences:delete', key),
+    reset: () => ipcRenderer.invoke('preferences:reset'),
+  },
+
+  // Usage Stats operations
+  usageStats: {
+    record: (data: {
+      provider: string
+      model: string
+      operation: string
+      tokensUsed: number
+      cost?: number
+      durationMs: number
+      success?: boolean
+      errorMessage?: string
+      projectId?: string
+      featurePlanId?: string
+    }) => ipcRenderer.invoke('usageStats:record', data),
+    getSummary: (startDate: Date, endDate: Date) =>
+      ipcRenderer.invoke('usageStats:getSummary', startDate.toISOString(), endDate.toISOString()),
+    getByProject: (projectId: string) =>
+      ipcRenderer.invoke('usageStats:getByProject', projectId),
+    getByFeaturePlan: (featurePlanId: string) =>
+      ipcRenderer.invoke('usageStats:getByFeaturePlan', featurePlanId),
+  },
 })
 
 // Type definitions for the exposed API
@@ -238,6 +273,39 @@ export interface ElectronAPI {
     discoverFiles: (agentId: string, input: unknown) => Promise<unknown>
     generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
     testAgent: (agentId: string) => Promise<boolean>
+  }
+  preferences: {
+    get: <T>(key: string, defaultValue: T) => Promise<T>
+    getAll: () => Promise<Record<string, any>>
+    set: (key: string, value: any) => Promise<void>
+    setMany: (values: Record<string, any>) => Promise<void>
+    delete: (key: string) => Promise<void>
+    reset: () => Promise<void>
+  }
+  usageStats: {
+    record: (data: {
+      provider: string
+      model: string
+      operation: string
+      tokensUsed: number
+      cost?: number
+      durationMs: number
+      success?: boolean
+      errorMessage?: string
+      projectId?: string
+      featurePlanId?: string
+    }) => Promise<void>
+    getSummary: (startDate: Date, endDate: Date) => Promise<{
+      totalRequests: number
+      totalTokens: number
+      totalCost: number
+      avgDurationMs: number
+      successRate: number
+      byProvider: Record<string, { requests: number; tokens: number; cost: number }>
+      byOperation: Record<string, { requests: number; tokens: number; cost: number }>
+    }>
+    getByProject: (projectId: string) => Promise<unknown[]>
+    getByFeaturePlan: (featurePlanId: string) => Promise<unknown[]>
   }
 }
 

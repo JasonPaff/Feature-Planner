@@ -1,6 +1,6 @@
 import { and, eq, gte, lte, desc, sql } from 'drizzle-orm'
 import { db } from '../db'
-import { usageStats } from '../db/schema'
+import { usageStats } from '@/lib/db'
 import { ulid } from 'ulid'
 
 export interface UsageStatsInput {
@@ -88,9 +88,12 @@ export class UsageStatsRepository {
       if (!summary.byProvider[stat.provider]) {
         summary.byProvider[stat.provider] = { requests: 0, tokens: 0, cost: 0 }
       }
-      summary.byProvider[stat.provider].requests++
-      summary.byProvider[stat.provider].tokens += stat.tokensUsed
-      summary.byProvider[stat.provider].cost += stat.cost || 0
+      const providerStats = summary.byProvider[stat.provider]
+      if (providerStats) {
+        providerStats.requests++
+        providerStats.tokens += stat.tokensUsed
+        providerStats.cost += stat.cost || 0
+      }
     }
 
     // Group by operation
@@ -98,9 +101,12 @@ export class UsageStatsRepository {
       if (!summary.byOperation[stat.operation]) {
         summary.byOperation[stat.operation] = { requests: 0, tokens: 0, cost: 0 }
       }
-      summary.byOperation[stat.operation].requests++
-      summary.byOperation[stat.operation].tokens += stat.tokensUsed
-      summary.byOperation[stat.operation].cost += stat.cost || 0
+      const operationStats = summary.byOperation[stat.operation]
+      if (operationStats) {
+        operationStats.requests++
+        operationStats.tokens += stat.tokensUsed
+        operationStats.cost += stat.cost || 0
+      }
     }
 
     return summary

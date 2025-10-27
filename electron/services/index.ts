@@ -7,6 +7,8 @@ import { FeaturePlanService } from './feature-plan.service'
 import { FileSystemService } from './file-system.service'
 import { ApiKeyService } from './api-key.service'
 import { AgentConfigService } from './agent-config.service'
+import { PreferencesService } from './preferences.service'
+import { UsageStatsService } from './usage-stats.service'
 
 let db: Database.Database | null = null
 let projectService: ProjectService | null = null
@@ -14,6 +16,8 @@ let featurePlanService: FeaturePlanService | null = null
 let fileSystemService: FileSystemService | null = null
 let apiKeyService: ApiKeyService | null = null
 let agentConfigService: AgentConfigService | null = null
+let preferencesService: PreferencesService | null = null
+let usageStatsService: UsageStatsService | null = null
 
 function runMigrations(database: Database.Database) {
   try {
@@ -83,6 +87,8 @@ export function initializeServices() {
     fileSystemService = new FileSystemService()
     apiKeyService = new ApiKeyService(db)
     agentConfigService = new AgentConfigService(db)
+    preferencesService = new PreferencesService(db)
+    usageStatsService = new UsageStatsService(db)
 
     // Create default agent configurations if they don't exist
     createDefaultAgentConfigs(agentConfigService)
@@ -98,6 +104,8 @@ export function initializeServices() {
     fileSystemService: fileSystemService!,
     apiKeyService: apiKeyService!,
     agentConfigService: agentConfigService!,
+    preferencesService: preferencesService!,
+    usageStatsService: usageStatsService!,
   }
 }
 
@@ -184,6 +192,20 @@ export function getAgentConfigService(): AgentConfigService {
   return agentConfigService!
 }
 
+export function getPreferencesService(): PreferencesService {
+  if (!preferencesService) {
+    initializeServices()
+  }
+  return preferencesService!
+}
+
+export function getUsageStatsService(): UsageStatsService {
+  if (!usageStatsService) {
+    initializeServices()
+  }
+  return usageStatsService!
+}
+
 export function closeServices() {
   if (db) {
     db.close()
@@ -193,5 +215,7 @@ export function closeServices() {
     fileSystemService = null
     apiKeyService = null
     agentConfigService = null
+    preferencesService = null
+    usageStatsService = null
   }
 }
