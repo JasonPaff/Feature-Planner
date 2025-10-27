@@ -1,6 +1,7 @@
 const { spawn } = require('child_process')
 const { build } = require('esbuild')
 const path = require('path')
+const waitOn = require('wait-on')
 
 async function buildElectron() {
   await build({
@@ -10,7 +11,7 @@ async function buildElectron() {
     ],
     bundle: true,
     platform: 'node',
-    target: 'node18',
+    target: 'node22',
     outdir: path.join(__dirname, '../dist/electron'),
     external: ['electron', 'better-sqlite3'],
     sourcemap: true,
@@ -18,6 +19,21 @@ async function buildElectron() {
 }
 
 async function startDev() {
+  // Start Next.js dev server
+  console.log('Starting Next.js dev server...')
+  const nextDev = spawn('npm', ['run', 'dev'], {
+    stdio: 'inherit',
+    shell: true,
+    env: { ...process.env },
+  })
+
+  // Wait for Next.js to be ready
+  console.log('Waiting for Next.js to be ready...')
+  await waitOn({
+    resources: ['http://localhost:3000'],
+    timeout: 60000,
+  })
+
   console.log('Building Electron main process...')
   await buildElectron()
 
@@ -32,6 +48,13 @@ async function startDev() {
   )
 
   electron.on('close', () => {
+    nextDev.kill()
+    process.exit()
+  })
+
+  process.on('SIGINT', () => {
+    nextDev.kill()
+    electron.kill()
     process.exit()
   })
 }
