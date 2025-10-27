@@ -7,6 +7,7 @@ import { setupFeaturePlanHandlers } from './feature-plan-handlers'
 import { setupApiKeyHandlers } from './api-key-handlers'
 import { setupAgentConfigHandlers } from './agent-config-handlers'
 import { setupAIOrchestrationHandlers } from './ai-orchestration-handlers'
+import { setupExportHandlers } from './export-handlers'
 
 export function setupIpcHandlers() {
   setupFsHandlers()
@@ -18,4 +19,5 @@ export function setupIpcHandlers() {
   setupApiKeyHandlers()
   setupAgentConfigHandlers()
   setupAIOrchestrationHandlers()
+  setupExportHandlers()
 }

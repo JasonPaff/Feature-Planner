@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { StepIndicator } from './StepIndicator'
 import { StepOneRefinement } from './StepOneRefinement'
 import { StepTwoDiscovery } from './StepTwoDiscovery'
+import { StepThreeImplementation } from './StepThreeImplementation'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 
 interface PlanWizardProps {
@@ -76,11 +77,12 @@ export function PlanWizard({ plan, onUpdate }: PlanWizardProps) {
         )}
 
         {currentStep === 3 && (
-          <Card className="p-8">
-            <div className="text-center text-muted-foreground">
-              Step 3: Implementation Planning - Coming Soon
-            </div>
-          </Card>
+          <StepThreeImplementation
+            plan={plan}
+            projectPath={projectRootPath}
+            onComplete={() => handleStepComplete(3)}
+            onUpdate={onUpdate}
+          />
         )}
       </div>
     </div>
