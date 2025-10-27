@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { FileText, Calendar, MoreVertical, Trash2, CheckCircle2, Circle } from 'lucide-react'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 import {
@@ -30,7 +31,7 @@ const STEP_LABELS = [
   'Implementation Planning',
 ]
 
-export function FeaturePlanCard({ plan, onClick, onDelete }: FeaturePlanCardProps) {
+function FeaturePlanCardComponent({ plan, onClick, onDelete }: FeaturePlanCardProps) {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation()
     onDelete?.(plan.id)
@@ -54,8 +55,17 @@ export function FeaturePlanCard({ plan, onClick, onDelete }: FeaturePlanCardProp
 
   return (
     <Card
-      className="cursor-pointer transition-colors hover:bg-accent"
+      className="cursor-pointer transition-colors hover:bg-accent hover-lift animate-fade-in"
       onClick={onClick}
+      role="article"
+      aria-label={`Feature plan: ${plan.name}`}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
     >
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
@@ -67,13 +77,19 @@ export function FeaturePlanCard({ plan, onClick, onDelete }: FeaturePlanCardProp
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={handleMenuClick}>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Feature plan actions for ${plan.name}`}
+              >
                 <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Open menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={handleDelete} className="text-destructive">
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -85,14 +101,14 @@ export function FeaturePlanCard({ plan, onClick, onDelete }: FeaturePlanCardProp
         <div className="flex items-center gap-2">
           {plan.isCompleted ? (
             <>
-              <CheckCircle2 className="h-4 w-4 text-green-500" />
+              <CheckCircle2 className="h-4 w-4 text-green-500" aria-hidden="true" />
               <Badge variant="default" className="bg-green-500">
                 Completed
               </Badge>
             </>
           ) : (
             <>
-              <Circle className="h-4 w-4 text-blue-500" />
+              <Circle className="h-4 w-4 text-blue-500" aria-hidden="true" />
               <Badge variant="default" className="bg-blue-500">
                 {getStepLabel(plan.currentStep)}
               </Badge>
@@ -101,10 +117,14 @@ export function FeaturePlanCard({ plan, onClick, onDelete }: FeaturePlanCardProp
         </div>
 
         <div className="flex items-center text-xs text-muted-foreground">
-          <Calendar className="mr-1 h-3 w-3" />
-          Created {formatDate(plan.createdAt)}
+          <Calendar className="mr-1 h-3 w-3" aria-hidden="true" />
+          <time dateTime={plan.createdAt.toISOString()}>
+            Created {formatDate(plan.createdAt)}
+          </time>
         </div>
       </CardContent>
     </Card>
   )
 }
+
+export const FeaturePlanCard = memo(FeaturePlanCardComponent)

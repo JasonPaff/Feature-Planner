@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Loader2, Sparkles, Download, RefreshCw, Plus, ChevronDown, ChevronRight, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Sparkles, RefreshCw, ChevronDown, ChevronRight, Pencil, Trash2, History } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -24,10 +24,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useToast } from '@/hooks/use-toast'
 import { useAgentConfigs } from '@/hooks/use-agent-configs'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
+import { ExportPlanDialog } from './ExportPlanDialog'
+import { VersionHistoryDialog } from './VersionHistoryDialog'
 
 interface ImplementationStep {
   id: string
@@ -85,6 +95,8 @@ export function StepThreeImplementation({
   const [steps, setSteps] = useState<ImplementationStep[]>([])
   const [expandedSteps, setExpandedSteps] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [stepToDelete, setStepToDelete] = useState<ImplementationStep | null>(null)
 
   // Update selected agent when default agent loads
   useEffect(() => {
@@ -175,6 +187,15 @@ export function StepThreeImplementation({
 
       const planningOutput = result as any
 
+      // Save current version before regenerating (if steps exist)
+      if (steps.length > 0) {
+        await window.electron.featurePlan.createVersion(plan.id, {
+          stepCount: steps.length,
+          regeneratedAt: new Date().toISOString(),
+          steps: steps,
+        })
+      }
+
       // Clear existing steps
       await window.electron.featurePlan.clearImplementationSteps(plan.id)
 
@@ -223,36 +244,24 @@ export function StepThreeImplementation({
     }
   }
 
-  const handleExport = async () => {
-    try {
-      const outputPath = await window.electron.dialog.saveFile(
-        `${plan.name.toLowerCase().replace(/\s+/g, '-')}-plan.md`
-      )
 
-      if (outputPath) {
-        await window.electron.export.exportPlan(plan.id, 'markdown', outputPath)
-        toast({
-          title: 'Success',
-          description: 'Plan exported successfully',
-        })
-      }
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to export plan',
-        variant: 'destructive',
-      })
-    }
+  const handleDeleteStep = (step: ImplementationStep) => {
+    setStepToDelete(step)
+    setDeleteDialogOpen(true)
   }
 
-  const handleDeleteStep = async (step: ImplementationStep) => {
+  const confirmDeleteStep = async () => {
+    if (!stepToDelete) return
+
     try {
-      await window.electron.featurePlan.deleteImplementationStep(step.id)
-      setSteps((prev) => prev.filter((s) => s.id !== step.id))
+      await window.electron.featurePlan.deleteImplementationStep(stepToDelete.id)
+      setSteps((prev) => prev.filter((s) => s.id !== stepToDelete.id))
       toast({
         title: 'Success',
-        description: 'Step deleted',
+        description: 'Step deleted successfully',
       })
+      setDeleteDialogOpen(false)
+      setStepToDelete(null)
     } catch (error) {
       toast({
         title: 'Error',
@@ -363,10 +372,11 @@ export function StepThreeImplementation({
                 {steps.length} {steps.length === 1 ? 'step' : 'steps'}
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={handleExport}>
-                  <Download className="h-4 w-4 mr-1" />
-                  Export
-                </Button>
+                <VersionHistoryDialog
+                  planId={plan.id}
+                  onRestore={loadImplementationSteps}
+                />
+                <ExportPlanDialog planId={plan.id} planName={plan.name} />
                 <Button variant="outline" size="sm" onClick={handleGenerate}>
                   <RefreshCw className="h-4 w-4 mr-1" />
                   Regenerate
@@ -558,6 +568,33 @@ export function StepThreeImplementation({
           </Button>
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Implementation Step</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete{' '}
+              <span className="font-semibold">
+                {stepToDelete?.title}
+              </span>
+              ? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteStep}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

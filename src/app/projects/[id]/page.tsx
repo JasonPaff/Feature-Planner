@@ -214,7 +214,7 @@ export default function ProjectDetailPage() {
             <FeaturePlanCard
               key={plan.id}
               plan={plan}
-              onClick={() => router.push(`/plans/${plan.id}`)}
+              onClick={() => router.push(`/workspace?planId=${plan.id}`)}
               onDelete={handleDeletePlan}
             />
           ))}

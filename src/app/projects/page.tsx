@@ -5,12 +5,15 @@ import { Plus, Search, FolderPlus, Loader2, FolderOpen } from 'lucide-react'
 import { useProjectStore } from '@/stores/project-store'
 import { useToast } from '@/hooks/use-toast'
 import { useDialog } from '@/providers/dialog-provider'
+import { useDebounce } from '@/hooks/use-debounce'
 import { ProjectCard } from '@/components/projects/ProjectCard'
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ListSkeleton, ProjectCardSkeleton } from '@/components/ui/loading-skeletons'
 import {
   Dialog,
   DialogContent,
@@ -22,6 +25,7 @@ import {
 
 export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState('')
+  const debouncedSearchQuery = useDebounce(searchQuery, 300)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -39,18 +43,18 @@ export default function ProjectsPage() {
     fetchProjects()
   }, [fetchProjects])
 
-  // Filter projects based on search query
+  // Filter projects based on debounced search query
   const filteredProjects = useMemo(() => {
-    if (!searchQuery.trim()) return projects
+    if (!debouncedSearchQuery.trim()) return projects
 
-    const query = searchQuery.toLowerCase()
+    const query = debouncedSearchQuery.toLowerCase()
     return projects.filter(
       (project) =>
         project.name.toLowerCase().includes(query) ||
         project.description?.toLowerCase().includes(query) ||
         project.rootPath.toLowerCase().includes(query)
     )
-  }, [projects, searchQuery])
+  }, [projects, debouncedSearchQuery])
 
   const handleDelete = (id: string) => {
     setProjectToDelete(id)
@@ -168,26 +172,22 @@ export default function ProjectsPage() {
 
       {/* Loading State */}
       {loading && projects.length === 0 && (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <ListSkeleton count={6} component={ProjectCardSkeleton} />
         </div>
       )}
 
       {/* Empty State */}
       {!loading && projects.length === 0 && (
-        <div className="flex items-center justify-center h-64 border-2 border-dashed rounded-lg">
-          <div className="text-center">
-            <FolderPlus className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-lg font-medium mb-2">No projects yet</p>
-            <p className="text-sm text-muted-foreground mb-4">
-              Create your first project to get started
-            </p>
-            <Button onClick={openCreateProjectDialog}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Project
-            </Button>
-          </div>
-        </div>
+        <EmptyState
+          icon={FolderPlus}
+          title="No projects yet"
+          description="Create your first project to start planning features with AI assistance"
+          action={{
+            label: 'Create Project',
+            onClick: openCreateProjectDialog,
+          }}
+        />
       )}
 
       {/* Project Grid */}
@@ -207,14 +207,11 @@ export default function ProjectsPage() {
 
       {/* No Search Results */}
       {!loading && projects.length > 0 && filteredProjects.length === 0 && (
-        <div className="flex items-center justify-center h-64 border-2 border-dashed rounded-lg">
-          <div className="text-center">
-            <p className="text-lg font-medium mb-2">No projects found</p>
-            <p className="text-sm text-muted-foreground">
-              Try adjusting your search query
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          icon={Search}
+          title="No projects found"
+          description="Try adjusting your search query to find what you're looking for"
+        />
       )}
 
       {/* Create Project Dialog */}

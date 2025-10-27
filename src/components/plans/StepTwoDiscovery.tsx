@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useToast } from '@/hooks/use-toast'
+import { useDebounce } from '@/hooks/use-debounce'
 import { useAgentConfigs } from '@/hooks/use-agent-configs'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 import type { DiscoveryOutput } from '@/lib/ai/agent-orchestration.service'
@@ -68,6 +69,7 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
   const [isDiscovering, setIsDiscovering] = useState(false)
   const [discoveredFiles, setDiscoveredFiles] = useState<DiscoveredFile[]>([])
   const [searchQuery, setSearchQuery] = useState('')
+  const debouncedSearchQuery = useDebounce(searchQuery, 300)
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
   const [isLoading, setIsLoading] = useState(true)
   const [showAddDialog, setShowAddDialog] = useState(false)
@@ -268,20 +270,20 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
     }
   }
 
-  // Filter files based on search and priority
+  // Filter files based on debounced search and priority
   const filteredFiles = useMemo(() => {
     return discoveredFiles.filter((file) => {
       const matchesSearch =
-        searchQuery === '' ||
-        file.filePath.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        file.role.toLowerCase().includes(searchQuery.toLowerCase())
+        debouncedSearchQuery === '' ||
+        file.filePath.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+        file.role.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
 
       const matchesPriority =
         priorityFilter === 'all' || file.priority === priorityFilter
 
       return matchesSearch && matchesPriority
     })
-  }, [discoveredFiles, searchQuery, priorityFilter])
+  }, [discoveredFiles, debouncedSearchQuery, priorityFilter])
 
   const hasDiscoveredFiles = discoveredFiles.length > 0
 

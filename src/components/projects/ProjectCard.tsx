@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Folder, Calendar, MoreVertical, Trash2, Edit } from 'lucide-react'
 import type { Project } from '@/lib/repositories/project.repository'
@@ -27,7 +28,7 @@ interface ProjectCardProps {
   onEdit?: (id: string) => void
 }
 
-export function ProjectCard({ project, planCount = 0, onDelete, onEdit }: ProjectCardProps) {
+function ProjectCardComponent({ project, planCount = 0, onDelete, onEdit }: ProjectCardProps) {
   const router = useRouter()
 
   const handleCardClick = () => {
@@ -58,8 +59,17 @@ export function ProjectCard({ project, planCount = 0, onDelete, onEdit }: Projec
 
   return (
     <Card
-      className="cursor-pointer transition-colors hover:bg-accent"
+      className="cursor-pointer transition-colors hover:bg-accent hover-lift animate-fade-in"
       onClick={handleCardClick}
+      role="article"
+      aria-label={`Project: ${project.name}`}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          handleCardClick()
+        }
+      }}
     >
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
@@ -71,17 +81,23 @@ export function ProjectCard({ project, planCount = 0, onDelete, onEdit }: Projec
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={handleMenuClick}>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Project actions for ${project.name}`}
+              >
                 <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Open menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={handleEdit}>
-                <Edit className="mr-2 h-4 w-4" />
+                <Edit className="mr-2 h-4 w-4" aria-hidden="true" />
                 Edit
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleDelete} className="text-destructive">
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -91,24 +107,30 @@ export function ProjectCard({ project, planCount = 0, onDelete, onEdit }: Projec
 
       <CardContent className="space-y-2">
         <div className="flex items-center text-sm text-muted-foreground">
-          <Folder className="mr-2 h-4 w-4" />
-          <span className="truncate">{project.rootPath}</span>
+          <Folder className="mr-2 h-4 w-4" aria-hidden="true" />
+          <span className="truncate" title={project.rootPath}>{project.rootPath}</span>
         </div>
 
         <div className="flex items-center gap-4">
-          <Badge variant="secondary">{planCount} plan{planCount !== 1 ? 's' : ''}</Badge>
+          <Badge variant="secondary" aria-label={`${planCount} feature plans`}>
+            {planCount} plan{planCount !== 1 ? 's' : ''}
+          </Badge>
         </div>
       </CardContent>
 
       <CardFooter className="flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center">
-          <Calendar className="mr-1 h-3 w-3" />
-          Created {formatDate(project.createdAt)}
+          <Calendar className="mr-1 h-3 w-3" aria-hidden="true" />
+          <time dateTime={project.createdAt.toISOString()}>
+            Created {formatDate(project.createdAt)}
+          </time>
         </div>
-        <div>
+        <time dateTime={project.updatedAt.toISOString()}>
           Updated {formatDate(project.updatedAt)}
-        </div>
+        </time>
       </CardFooter>
     </Card>
   )
 }
+
+export const ProjectCard = memo(ProjectCardComponent)
