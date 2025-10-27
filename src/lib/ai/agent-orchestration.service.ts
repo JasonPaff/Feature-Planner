@@ -1,6 +1,47 @@
 import { AIService, AIServiceConfig, StreamTextOptions } from './ai.service'
+import { z } from 'zod'
 
 export type AgentStepType = 'refinement' | 'discovery' | 'planning'
+
+// Zod schemas for structured AI responses
+export const RefinementOutputSchema = z.object({
+  refinedRequest: z.string(),
+  clarifications: z.array(z.string()),
+  suggestedApproach: z.string(),
+})
+
+export const DiscoveredFileSchema = z.object({
+  filePath: z.string(),
+  absolutePath: z.string(),
+  priority: z.enum(['critical', 'high', 'medium', 'low']),
+  relevanceDescription: z.string(),
+  role: z.string(),
+  currentFunctionality: z.string(),
+  keyExports: z.string(),
+  integrationPoints: z.string(),
+  featureRelationship: z.string(),
+})
+
+export const DiscoveryOutputSchema = z.object({
+  files: z.array(DiscoveredFileSchema),
+})
+
+export const ImplementationStepSchema = z.object({
+  order: z.number(),
+  title: z.string(),
+  description: z.string(),
+  affectedFiles: z.array(z.string()),
+  dependencies: z.array(z.number()),
+  estimatedComplexity: z.enum(['low', 'medium', 'high']),
+  successCriteria: z.array(z.string()),
+  qualityGates: z.array(z.string()),
+})
+
+export const PlanningOutputSchema = z.object({
+  steps: z.array(ImplementationStepSchema),
+  overallStrategy: z.string(),
+  risks: z.array(z.string()),
+})
 
 export interface AgentConfig {
   id: string
@@ -118,14 +159,7 @@ export class AgentOrchestrationService {
 Your goal is to:
 1. Clarify vague or ambiguous requirements
 2. Identify potential edge cases or concerns
-3. Suggest a high-level technical approach
-
-Respond in JSON format with this structure:
-{
-  "refinedRequest": "Clear, detailed description of the feature",
-  "clarifications": ["Question or clarification 1", "Question 2"],
-  "suggestedApproach": "High-level technical approach"
-}`
+3. Suggest a high-level technical approach`
 
     const prompt = `Project Context:
 ${input.projectContext || 'No additional context provided'}
@@ -136,15 +170,15 @@ ${input.featureRequest}
 Please analyze this feature request and provide a refined version with clarifications and suggested approach.`
 
     try {
-      const result = await aiService.streamText({
+      const result = await aiService.generateObject({
         prompt,
         systemPrompt,
-        onChunk,
+        schema: RefinementOutputSchema,
+        schemaName: 'FeatureRefinement',
+        schemaDescription: 'Refined feature request with clarifications and approach',
       })
 
-      // Parse the JSON response
-      const parsed = this.parseJSONResponse<RefinementOutput>(result.text)
-      return parsed
+      return result
     } catch (error) {
       throw new Error(
         `Failed to refine feature request: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -184,25 +218,7 @@ Priority Guidelines:
 - **Critical**: Files that MUST be modified for core feature functionality
 - **High**: Files that should be modified for complete feature implementation
 - **Medium**: Files that may need modification or should be reviewed
-- **Low**: Files that provide context but likely won't need changes
-
-Output Format:
-Return a JSON object with the following structure:
-{
-  "files": [
-    {
-      "filePath": "string - relative path from project root",
-      "absolutePath": "string - absolute file path",
-      "priority": "critical|high|medium|low",
-      "relevanceDescription": "string - why this file is relevant",
-      "role": "string - the file's role in the feature",
-      "currentFunctionality": "string - what the file currently does",
-      "keyExports": "string - main exports, classes, functions",
-      "integrationPoints": "string - how it integrates with other files",
-      "featureRelationship": "string - specific relationship to this feature"
-    }
-  ]
-}`
+- **Low**: Files that provide context but likely won't need changes`
 
     const existingFilesList =
       input.existingFiles && input.existingFiles.length > 0
@@ -234,20 +250,18 @@ Focus on:
 - Files that will need to be modified
 - Files that will need to be created (if pattern is clear)
 - Files that provide important context
-- Dependencies and related files
-
-Return your response as a JSON object following the specified format.`
+- Dependencies and related files`
 
     try {
-      const result = await aiService.streamText({
+      const result = await aiService.generateObject({
         prompt,
         systemPrompt,
-        onChunk,
+        schema: DiscoveryOutputSchema,
+        schemaName: 'FileDiscovery',
+        schemaDescription: 'List of relevant files for implementing the feature',
       })
 
-      // Parse the JSON response
-      const parsed = this.parseJSONResponse<DiscoveryOutput>(result.text)
-      return parsed
+      return result
     } catch (error) {
       throw new Error(
         `Failed to discover files: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -271,30 +285,12 @@ Your goal is to:
 2. Identify dependencies between steps
 3. Specify files affected by each step
 4. Define success criteria and quality gates
-5. Estimate complexity for each step
-
-Respond in JSON format with this structure:
-{
-  "steps": [
-    {
-      "order": 1,
-      "title": "Brief step title",
-      "description": "Detailed description of what to do",
-      "affectedFiles": ["file1.ts", "file2.ts"],
-      "dependencies": [],
-      "estimatedComplexity": "low|medium|high",
-      "successCriteria": ["Criterion 1", "Criterion 2"],
-      "qualityGates": ["Gate 1", "Gate 2"]
-    }
-  ],
-  "overallStrategy": "High-level strategy explanation",
-  "risks": ["Risk 1", "Risk 2"]
-}`
+5. Estimate complexity for each step`
 
     const filesContext = input.discoveredFiles
       .map(
         (f) =>
-          `- ${f.path} (${f.priority} priority): ${f.role}`
+          `- ${f.filePath} (${f.priority} priority): ${f.role}`
       )
       .join('\n')
 
@@ -310,15 +306,15 @@ ${input.projectContext || 'No additional context provided'}
 Please create a detailed implementation plan with clear steps, dependencies, and success criteria.`
 
     try {
-      const result = await aiService.streamText({
+      const result = await aiService.generateObject({
         prompt,
         systemPrompt,
-        onChunk,
+        schema: PlanningOutputSchema,
+        schemaName: 'ImplementationPlan',
+        schemaDescription: 'Step-by-step implementation plan with dependencies',
       })
 
-      // Parse the JSON response
-      const parsed = this.parseJSONResponse<PlanningOutput>(result.text)
-      return parsed
+      return result
     } catch (error) {
       throw new Error(
         `Failed to generate plan: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -326,32 +322,6 @@ Please create a detailed implementation plan with clear steps, dependencies, and
     }
   }
 
-  /**
-   * Parse JSON response from AI, handling markdown code blocks
-   */
-  private parseJSONResponse<T>(text: string): T {
-    try {
-      // Remove markdown code blocks if present
-      let cleaned = text.trim()
-
-      // Check for markdown code blocks
-      const codeBlockMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
-      if (codeBlockMatch && codeBlockMatch[1]) {
-        cleaned = codeBlockMatch[1].trim()
-      }
-
-      // Parse the JSON
-      return JSON.parse(cleaned) as T
-    } catch (error) {
-      throw new Error(
-        `Failed to parse AI response as JSON: ${error instanceof Error ? error.message : 'Unknown error'}\n\nResponse:\n${text}`
-      )
-    }
-  }
-
-  /**
-   * Test an agent configuration
-   */
   async testAgent(agentId: string): Promise<boolean> {
     try {
       const aiService = this.getAIService(agentId)

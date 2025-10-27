@@ -1,8 +1,9 @@
-import { generateText, streamText, LanguageModel } from 'ai'
+import { generateText, streamText, generateObject, LanguageModel } from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { retry } from '../utils/retry'
+import { z } from 'zod'
 
 export type AIProvider = 'anthropic' | 'openai' | 'google'
 
@@ -216,6 +217,50 @@ export class AIService {
       return error
     }
     return new Error(`Unknown error occurred: ${String(error)}`)
+  }
+
+  /**
+   * Generate a structured object using Zod schema validation
+   */
+  async generateObject<T extends z.ZodTypeAny>(options: {
+    prompt: string
+    systemPrompt?: string
+    schema: T
+    schemaName?: string
+    schemaDescription?: string
+    temperature?: number
+    maxOutputTokens?: number
+  }): Promise<z.infer<T>> {
+    return retry<z.infer<T>>(
+      async () => {
+        try {
+          const result = await generateObject({
+            model: this.model,
+            schema: options.schema,
+            schemaName: options.schemaName,
+            schemaDescription: options.schemaDescription,
+            prompt: options.prompt,
+            system: options.systemPrompt,
+            temperature: options.temperature ?? this.defaultTemperature,
+            maxOutputTokens: options.maxOutputTokens ?? this.defaultMaxOutputTokens,
+          })
+
+          return result.object as z.infer<T>
+        } catch (error) {
+          throw this.handleError(error)
+        }
+      },
+      {
+        maxAttempts: 3,
+        initialDelay: 1000,
+        onRetry: (error, attempt) => {
+          console.warn(
+            `Retrying AI object generation (attempt ${attempt}):`,
+            error.message
+          )
+        },
+      }
+    )
   }
 
   /**

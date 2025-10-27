@@ -33,10 +33,11 @@ export default function PlanDetailPage() {
           router.push('/projects')
           return
         }
-        setPlan(planData as FeaturePlan)
+        const typedPlan = planData as FeaturePlan
+        setPlan(typedPlan)
 
         // Load project name
-        const project = await window.electron.project.get(planData.projectId)
+        const project = await window.electron.project.get(typedPlan.projectId)
         if (project) {
           setProjectName((project as any).name)
         }

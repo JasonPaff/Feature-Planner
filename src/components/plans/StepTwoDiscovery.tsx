@@ -156,8 +156,7 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
 
       // Save discovered files to database
       const savedFiles: DiscoveredFile[] = []
-      for (let i = 0; i < discoveryOutput.files.length; i++) {
-        const file = discoveryOutput.files[i]
+      for (const file of discoveryOutput.files) {
         const saved = await window.electron.featurePlan.addDiscoveredFile({
           planId: plan.id,
           filePath: file.filePath,
