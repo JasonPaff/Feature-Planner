@@ -38,8 +38,11 @@ import { useAgentConfigs } from '@/hooks/use-agent-configs'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 import { ExportPlanDialog } from './ExportPlanDialog'
 import { VersionHistoryDialog } from './VersionHistoryDialog'
+import { EditStepDialog } from './EditStepDialog'
+import { DependencyVisualization } from './DependencyVisualization'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-interface ImplementationStep {
+export interface ImplementationStep {
   id: string
   planId: string
   order: number
@@ -53,9 +56,9 @@ interface ImplementationStep {
   estimatedTime?: string
   complexity?: 'low' | 'medium' | 'high'
   confidence?: 'low' | 'medium' | 'high'
-  considerations?: string[]
-  assumptions?: string[]
-  warnings?: string[]
+  considerations: string[]
+  assumptions: string[]
+  warnings: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -97,6 +100,9 @@ export function StepThreeImplementation({
   const [isLoading, setIsLoading] = useState(true)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [stepToDelete, setStepToDelete] = useState<ImplementationStep | null>(null)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [stepToEdit, setStepToEdit] = useState<ImplementationStep | null>(null)
+  const [highlightedStep, setHighlightedStep] = useState<number | null>(null)
 
   // Update selected agent when default agent loads
   useEffect(() => {
@@ -245,6 +251,51 @@ export function StepThreeImplementation({
   }
 
 
+  const handleEditStep = (step: ImplementationStep) => {
+    setStepToEdit(step)
+    setEditDialogOpen(true)
+  }
+
+  const handleSaveStep = async (updatedStep: ImplementationStep) => {
+    try {
+      // Update step in database
+      await window.electron.featurePlan.updateImplementationStep(updatedStep.id, {
+        order: updatedStep.order,
+        title: updatedStep.title,
+        description: updatedStep.description,
+        detailedInstructions: updatedStep.detailedInstructions,
+        affectedFiles: updatedStep.affectedFiles,
+        successCriteria: updatedStep.successCriteria,
+        qualityGates: updatedStep.qualityGates,
+        dependencies: updatedStep.dependencies,
+        estimatedTime: updatedStep.estimatedTime,
+        complexity: updatedStep.complexity,
+        confidence: updatedStep.confidence,
+        considerations: updatedStep.considerations,
+        assumptions: updatedStep.assumptions,
+        warnings: updatedStep.warnings,
+      })
+
+      // Update local state
+      setSteps(prev =>
+        prev.map(s => (s.id === updatedStep.id ? updatedStep : s))
+      )
+
+      toast({
+        title: 'Success',
+        description: 'Step updated successfully',
+      })
+    } catch (error) {
+      console.error('Error updating step:', error)
+      toast({
+        title: 'Error',
+        description: 'Failed to update step',
+        variant: 'destructive',
+      })
+      throw error
+    }
+  }
+
   const handleDeleteStep = (step: ImplementationStep) => {
     setStepToDelete(step)
     setDeleteDialogOpen(true)
@@ -384,6 +435,15 @@ export function StepThreeImplementation({
               </div>
             </div>
 
+            {/* Tabs for Steps and Dependencies */}
+            <Tabs defaultValue="steps" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="steps">Implementation Steps</TabsTrigger>
+                <TabsTrigger value="dependencies">Dependency Graph</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="steps" className="mt-4">
+
             {/* Steps List */}
             <ScrollArea className="h-[600px] rounded-md border">
               <div className="p-4 space-y-3">
@@ -406,7 +466,7 @@ export function StepThreeImplementation({
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleEditStep(step)}>
                                     <Pencil className="h-4 w-4 mr-2" />
                                     Edit
                                   </DropdownMenuItem>
@@ -555,6 +615,16 @@ export function StepThreeImplementation({
                 })}
               </div>
             </ScrollArea>
+              </TabsContent>
+
+              <TabsContent value="dependencies" className="mt-4">
+                <DependencyVisualization
+                  steps={steps}
+                  highlightedStep={highlightedStep}
+                  onStepClick={setHighlightedStep}
+                />
+              </TabsContent>
+            </Tabs>
           </div>
         )}
 
@@ -568,6 +638,15 @@ export function StepThreeImplementation({
           </Button>
         </div>
       </div>
+
+      {/* Edit Step Dialog */}
+      <EditStepDialog
+        step={stepToEdit}
+        allSteps={steps}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onSave={handleSaveStep}
+      />
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
