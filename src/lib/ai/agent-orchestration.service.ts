@@ -32,15 +32,19 @@ export interface DiscoveryInput {
 }
 
 export interface DiscoveredFile {
-  path: string
-  priority: 'high' | 'medium' | 'low'
+  filePath: string
+  absolutePath: string
+  priority: 'critical' | 'high' | 'medium' | 'low'
+  relevanceDescription: string
   role: string
-  reason: string
+  currentFunctionality: string
+  keyExports: string
+  integrationPoints: string
+  featureRelationship: string
 }
 
 export interface DiscoveryOutput {
   files: DiscoveredFile[]
-  reasoning: string
 }
 
 export interface PlanningInput {
@@ -158,37 +162,81 @@ Please analyze this feature request and provide a refined version with clarifica
   ): Promise<DiscoveryOutput> {
     const aiService = this.getAIService(agentId)
 
-    const systemPrompt = `You are an expert code analyzer helping to identify relevant files for a feature implementation.
-Your goal is to:
-1. Identify files that need to be modified
-2. Prioritize files by importance (high/medium/low)
-3. Explain the role of each file in the implementation
+    const systemPrompt = `You are an expert code analyst specializing in codebase navigation and file dependency analysis. Your role is to identify all files in a project that are relevant to implementing a specific feature.
 
-Respond in JSON format with this structure:
+When analyzing files, you should:
+
+1. **Prioritize by Relevance**: Assign each file a priority level (critical, high, medium, low) based on how central it is to the feature implementation.
+
+2. **Identify Roles**: Determine each file's role in the feature (e.g., data model, API endpoint, UI component, service layer, utility, test file, configuration).
+
+3. **Explain Relevance**: Clearly describe WHY each file is relevant and how it relates to the feature.
+
+4. **Analyze Current State**: Describe what the file currently does and what functionality it provides.
+
+5. **Identify Key Exports**: List the main exports, classes, functions, or components from each file.
+
+6. **Map Integration Points**: Identify how each file integrates with other parts of the system.
+
+7. **Consider Dependencies**: Think about files that may not be directly modified but are dependencies or are depended upon.
+
+Priority Guidelines:
+- **Critical**: Files that MUST be modified for core feature functionality
+- **High**: Files that should be modified for complete feature implementation
+- **Medium**: Files that may need modification or should be reviewed
+- **Low**: Files that provide context but likely won't need changes
+
+Output Format:
+Return a JSON object with the following structure:
 {
   "files": [
     {
-      "path": "relative/path/to/file.ts",
-      "priority": "high",
-      "role": "Brief description of file's role",
-      "reason": "Why this file is relevant"
+      "filePath": "string - relative path from project root",
+      "absolutePath": "string - absolute file path",
+      "priority": "critical|high|medium|low",
+      "relevanceDescription": "string - why this file is relevant",
+      "role": "string - the file's role in the feature",
+      "currentFunctionality": "string - what the file currently does",
+      "keyExports": "string - main exports, classes, functions",
+      "integrationPoints": "string - how it integrates with other files",
+      "featureRelationship": "string - specific relationship to this feature"
     }
-  ],
-  "reasoning": "Overall explanation of file selection"
+  ]
 }`
 
     const existingFilesList =
       input.existingFiles && input.existingFiles.length > 0
-        ? `\n\nExisting Files in Project:\n${input.existingFiles.join('\n')}`
+        ? `\n\n### File List\n${input.existingFiles.slice(0, 500).join('\n')}${input.existingFiles.length > 500 ? '\n\n(List truncated - showing first 500 files)' : ''}`
         : ''
 
-    const prompt = `Feature Request:
+    const prompt = `Analyze the following project and identify all files relevant to implementing this feature.
+
+## Feature Request
 ${input.refinedRequest}
 
-Project Path:
+## Project Structure
+
+### Project Root
 ${input.projectPath}${existingFilesList}
 
-Please identify the files that are most relevant for implementing this feature.`
+## Instructions
+
+Please analyze the project and identify ALL relevant files for implementing this feature. For each file, provide:
+1. Priority level (critical/high/medium/low)
+2. Role in the feature implementation
+3. Why it's relevant
+4. Current functionality
+5. Key exports/components
+6. Integration points
+7. Relationship to the feature
+
+Focus on:
+- Files that will need to be modified
+- Files that will need to be created (if pattern is clear)
+- Files that provide important context
+- Dependencies and related files
+
+Return your response as a JSON object following the specified format.`
 
     try {
       const result = await aiService.streamText({

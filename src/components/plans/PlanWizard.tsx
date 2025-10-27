@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { StepIndicator } from './StepIndicator'
 import { StepOneRefinement } from './StepOneRefinement'
+import { StepTwoDiscovery } from './StepTwoDiscovery'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
 
 interface PlanWizardProps {
@@ -13,6 +14,22 @@ interface PlanWizardProps {
 
 export function PlanWizard({ plan, onUpdate }: PlanWizardProps) {
   const [currentStep, setCurrentStep] = useState(plan.currentStep)
+  const [projectRootPath, setProjectRootPath] = useState<string>('')
+
+  // Load project information
+  useEffect(() => {
+    async function loadProject() {
+      try {
+        const project = await window.electron.project.get(plan.projectId)
+        if (project) {
+          setProjectRootPath((project as any).rootPath)
+        }
+      } catch (error) {
+        console.error('Error loading project:', error)
+      }
+    }
+    loadProject()
+  }, [plan.projectId])
 
   const handleStepComplete = async (stepNumber: number) => {
     // Update the plan's current step
@@ -50,11 +67,12 @@ export function PlanWizard({ plan, onUpdate }: PlanWizardProps) {
         )}
 
         {currentStep === 2 && (
-          <Card className="p-8">
-            <div className="text-center text-muted-foreground">
-              Step 2: File Discovery - Coming Soon
-            </div>
-          </Card>
+          <StepTwoDiscovery
+            plan={plan}
+            projectPath={projectRootPath}
+            onComplete={() => handleStepComplete(2)}
+            onUpdate={onUpdate}
+          />
         )}
 
         {currentStep === 3 && (

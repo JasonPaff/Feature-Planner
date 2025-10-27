@@ -1,6 +1,9 @@
 import { ipcMain } from 'electron'
 import * as fs from 'fs/promises'
 import * as path from 'path'
+import { FileSystemService } from '../../services/file-system.service'
+
+const fsService = new FileSystemService()
 
 export function setupFsHandlers() {
   ipcMain.handle('fs:readFile', async (_, filePath: string) => {
@@ -46,6 +49,26 @@ export function setupFsHandlers() {
       }
     } catch (error) {
       console.error('Error getting file stats:', error)
+      throw error
+    }
+  })
+
+  ipcMain.handle('fs:scanDirectory', async (_, dirPath: string, options?: unknown) => {
+    try {
+      const fileTree = await fsService.scanDirectory(dirPath, options as any)
+      return fileTree
+    } catch (error) {
+      console.error('Error scanning directory:', error)
+      throw error
+    }
+  })
+
+  ipcMain.handle('fs:getAllFilesFlat', async (_, dirPath: string, options?: unknown) => {
+    try {
+      const files = await fsService.getAllFilesFlat(dirPath, options as any)
+      return files
+    } catch (error) {
+      console.error('Error getting file list:', error)
       throw error
     }
   })

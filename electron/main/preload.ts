@@ -10,6 +10,10 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.invoke('fs:writeFile', path, data),
     readdir: (path: string) => ipcRenderer.invoke('fs:readdir', path),
     stat: (path: string) => ipcRenderer.invoke('fs:stat', path),
+    scanDirectory: (path: string, options?: unknown) =>
+      ipcRenderer.invoke('fs:scanDirectory', path, options),
+    getAllFilesFlat: (path: string, options?: unknown) =>
+      ipcRenderer.invoke('fs:getAllFilesFlat', path, options),
   },
 
   // Dialog operations
@@ -150,6 +154,8 @@ export interface ElectronAPI {
       size: number
       mtime: Date
     }>
+    scanDirectory: (path: string, options?: unknown) => Promise<unknown[]>
+    getAllFilesFlat: (path: string, options?: unknown) => Promise<string[]>
   }
   dialog: {
     selectDirectory: () => Promise<string | null>

@@ -9,6 +9,8 @@ export interface ElectronAPI {
       size: number
       mtime: Date
     }>
+    scanDirectory: (path: string, options?: unknown) => Promise<unknown[]>
+    getAllFilesFlat: (path: string, options?: unknown) => Promise<string[]>
   }
   dialog: {
     selectDirectory: () => Promise<string | null>
@@ -75,6 +77,22 @@ export interface ElectronAPI {
     delete: (provider: string) => Promise<{ success: boolean }>
     validate: (provider: string) => Promise<boolean>
     isEncryptionAvailable: () => Promise<boolean>
+  }
+  agentConfig: {
+    create: (input: unknown) => Promise<unknown>
+    get: (id: string) => Promise<unknown>
+    getByStepType: (stepType: string) => Promise<unknown[]>
+    getDefault: (stepType: string) => Promise<unknown>
+    getAll: () => Promise<unknown[]>
+    update: (id: string, input: unknown) => Promise<unknown>
+    delete: (id: string) => Promise<boolean>
+    setAsDefault: (id: string) => Promise<unknown>
+  }
+  ai: {
+    refineFeatureRequest: (agentId: string, input: unknown) => Promise<unknown>
+    discoverFiles: (agentId: string, input: unknown) => Promise<unknown>
+    generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
+    testAgent: (agentId: string) => Promise<boolean>
   }
 }
 
