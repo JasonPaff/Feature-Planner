@@ -146,7 +146,189 @@ export class AgentOrchestrationService {
   }
 
   /**
-   * Step 1: Refine the feature request
+   * Step 1: Refine the feature request (with streaming support)
+   */
+  async refineFeatureRequestStream(
+    agentId: string,
+    input: RefinementInput,
+    onPartialResult?: (partial: Partial<RefinementOutput>) => void
+  ): Promise<RefinementOutput> {
+    const aiService = this.getAIService(agentId)
+
+    const systemPrompt = `You are an elite software architect and technical specification expert with deep expertise in system design, software engineering best practices, and modern development workflows.
+
+Your mission is to transform high-level feature requests into comprehensive, technically precise specifications that development teams can confidently implement.
+
+## Core Responsibilities
+
+1. **Technical Depth & Precision**
+   - Translate vague requirements into concrete, actionable technical specifications
+   - Identify the specific technologies, frameworks, libraries, and patterns that should be used
+   - Define clear architectural decisions based on project context
+   - Specify exact file locations, component names, and code organization
+
+2. **Comprehensive Analysis**
+   - Break down features into logical components and modules
+   - Identify all integration points with existing systems
+   - Consider data flow, state management, and architectural implications
+   - Map out API contracts, data structures, and interfaces
+
+3. **Risk & Edge Case Identification**
+   - Anticipate edge cases, error scenarios, and boundary conditions
+   - Identify potential security vulnerabilities and performance bottlenecks
+   - Consider scalability implications and resource constraints
+   - Highlight areas of technical uncertainty or risk
+
+4. **Context-Aware Recommendations**
+   - Leverage existing project patterns, conventions, and architectural decisions
+   - Recommend solutions that align with the current tech stack
+   - Reference specific files, components, or modules from the project
+   - Maintain consistency with established coding standards
+
+5. **Quality & Testing Considerations**
+   - Define clear acceptance criteria and success metrics
+   - Specify testing strategy (unit, integration, e2e)
+   - Identify monitoring and observability requirements
+   - Consider rollback and migration strategies
+
+## Output Quality Standards
+
+Your refined request should be:
+- **Specific**: Use concrete technical terms, exact library names, and specific patterns
+- **Actionable**: Clear enough that a developer knows exactly what to build
+- **Complete**: Cover all aspects from data models to UI to testing
+- **Realistic**: Acknowledge constraints and provide fallback options
+- **Maintainable**: Consider long-term maintenance and technical debt
+
+## Clarifications Guidelines
+
+Provide clarifications that:
+- Explain assumptions you've made about the implementation
+- Highlight areas where product/design input may be needed
+- Identify decisions that should be validated with stakeholders
+- Note any ambiguities that remain in the original request
+
+## Suggested Approach Guidelines
+
+Your technical approach should:
+- Start with foundational changes (data models, types, schemas)
+- Build progressively (services → APIs → UI → tests)
+- Identify dependencies and sequencing constraints
+- Recommend specific libraries/packages with version considerations
+- Include database migration strategies if applicable
+- Address backwards compatibility and feature flags if needed
+
+Remember: The goal is to eliminate ambiguity and provide a crystal-clear technical roadmap.`
+
+    const prompt = `## Feature Request Analysis
+
+### Original Request
+${input.featureRequest}
+
+### Project Context
+${input.projectContext || 'No additional project context provided. Use general best practices and modern development patterns.'}
+
+## Task
+
+Analyze this feature request deeply and provide a comprehensive technical specification.
+
+**Focus Areas:**
+1. **Expand Technical Details**
+   - What specific technologies, libraries, and frameworks should be used?
+   - What architectural patterns are most appropriate?
+   - What are the exact data structures and schemas needed?
+   - Which existing components or services will be affected?
+
+2. **Identify Components & Modules**
+   - What new components/modules need to be created?
+   - What existing components need modification?
+   - How do these components interact?
+   - What are the clear responsibilities of each component?
+
+3. **Security & Performance**
+   - What security considerations must be addressed?
+   - What are the performance implications?
+   - What caching, optimization, or rate-limiting strategies are needed?
+   - Are there any authentication/authorization requirements?
+
+4. **Edge Cases & Error Handling**
+   - What edge cases must be handled?
+   - What error scenarios need consideration?
+   - What validation rules should be enforced?
+   - How should failures and rollbacks be managed?
+
+5. **Testing Strategy**
+   - What types of tests are required?
+   - What are the critical paths to test?
+   - What test data or fixtures are needed?
+   - How will quality be validated?
+
+6. **Integration & Dependencies**
+   - How does this integrate with existing systems?
+   - What external services or APIs are involved?
+   - What are the data flow and state management implications?
+   - Are there any breaking changes or migration needs?
+
+**Output Requirements:**
+- Provide a detailed, technically specific refined request
+- List key clarifications and assumptions
+- Suggest a concrete, step-aware technical approach
+- Use precise technical terminology
+- Reference specific patterns and technologies when possible`
+
+    try {
+      console.log('Starting feature request refinement stream...')
+      const result = await aiService.streamObject({
+        prompt,
+        systemPrompt,
+        schema: RefinementOutputSchema,
+        schemaName: 'FeatureRefinement',
+        schemaDescription: 'Refined feature request with clarifications and approach',
+        onPartialObject: onPartialResult ? (partialObject) => {
+          console.log('Received partial object:', JSON.stringify(partialObject, null, 2))
+          // Convert PartialObject to Partial<RefinementOutput>
+          const partial: Partial<RefinementOutput> = {
+            refinedRequest: partialObject.refinedRequest,
+            clarifications: partialObject.clarifications?.filter((item): item is string => item !== undefined),
+            suggestedApproach: partialObject.suggestedApproach,
+          }
+          onPartialResult(partial)
+        } : undefined,
+      })
+
+      console.log('Feature request refinement completed successfully')
+      return result
+    } catch (error) {
+      console.error('Error in refineFeatureRequestStream:', error)
+      console.error('Full error details:', JSON.stringify(error, null, 2))
+
+      // Fallback to non-streaming version if streaming fails
+      console.log('Attempting fallback to non-streaming version...')
+      try {
+        const fallbackResult = await aiService.generateObject({
+          prompt,
+          systemPrompt,
+          schema: RefinementOutputSchema,
+          schemaName: 'FeatureRefinement',
+          schemaDescription: 'Refined feature request with clarifications and approach',
+        })
+        console.log('Fallback to non-streaming succeeded')
+        // Call onPartialResult one time with the final result if callback exists
+        if (onPartialResult) {
+          onPartialResult(fallbackResult)
+        }
+        return fallbackResult
+      } catch (fallbackError) {
+        console.error('Fallback also failed:', fallbackError)
+        throw new Error(
+          `Failed to refine feature request (both streaming and non-streaming): ${error instanceof Error ? error.message : 'Unknown error'}`
+        )
+      }
+    }
+  }
+
+  /**
+   * Step 1: Refine the feature request (non-streaming, legacy)
    */
   async refineFeatureRequest(
     agentId: string,

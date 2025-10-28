@@ -41,7 +41,19 @@ export class AIOrchestrationServiceWrapper {
   }
 
   /**
-   * Refine a feature request using the specified agent
+   * Refine a feature request using the specified agent (with streaming)
+   */
+  async refineFeatureRequestStream(
+    agentId: string,
+    input: RefinementInput,
+    onPartialResult?: (partial: Partial<RefinementOutput>) => void
+  ): Promise<RefinementOutput> {
+    await this.initializeAgent(agentId)
+    return this.orchestrationService.refineFeatureRequestStream(agentId, input, onPartialResult)
+  }
+
+  /**
+   * Refine a feature request using the specified agent (non-streaming, legacy)
    */
   async refineFeatureRequest(
     agentId: string,

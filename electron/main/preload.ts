@@ -134,6 +134,34 @@ contextBridge.exposeInMainWorld('electron', {
   ai: {
     refineFeatureRequest: (agentId: string, input: unknown) =>
       ipcRenderer.invoke('ai:refineFeatureRequest', agentId, input),
+    refineFeatureRequestStream: (
+      agentId: string,
+      input: unknown,
+      onStream: (data: unknown) => void,
+      onComplete: (data: unknown) => void,
+      onError: (error: string) => void
+    ) => {
+      // Set up event listeners
+      const streamListener = (_: any, data: unknown) => onStream(data)
+      const completeListener = (_: any, data: unknown) => onComplete(data)
+      const errorListener = (_: any, error: string) => onError(error)
+
+      ipcRenderer.on('ai:refineFeatureRequest:stream', streamListener)
+      ipcRenderer.on('ai:refineFeatureRequest:complete', completeListener)
+      ipcRenderer.on('ai:refineFeatureRequest:error', errorListener)
+
+      // Start the streaming process
+      const promise = ipcRenderer.invoke('ai:refineFeatureRequestStream', agentId, input)
+
+      // Clean up listeners when complete or error
+      promise.finally(() => {
+        ipcRenderer.removeListener('ai:refineFeatureRequest:stream', streamListener)
+        ipcRenderer.removeListener('ai:refineFeatureRequest:complete', completeListener)
+        ipcRenderer.removeListener('ai:refineFeatureRequest:error', errorListener)
+      })
+
+      return promise
+    },
     discoverFiles: (agentId: string, input: unknown) =>
       ipcRenderer.invoke('ai:discoverFiles', agentId, input),
     generateImplementationPlan: (agentId: string, input: unknown) =>
@@ -282,6 +310,13 @@ export interface ElectronAPI {
   }
   ai: {
     refineFeatureRequest: (agentId: string, input: unknown) => Promise<unknown>
+    refineFeatureRequestStream: (
+      agentId: string,
+      input: unknown,
+      onStream: (data: unknown) => void,
+      onComplete: (data: unknown) => void,
+      onError: (error: string) => void
+    ) => Promise<unknown>
     discoverFiles: (agentId: string, input: unknown) => Promise<unknown>
     generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
     testAgent: (agentId: string) => Promise<boolean>

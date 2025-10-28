@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { StepIndicator } from './StepIndicator'
-import { StepOneRefinement } from './StepOneRefinement'
+import { StepOneRefinementStreaming } from './StepOneRefinementStreaming'
 import { StepTwoDiscovery } from './StepTwoDiscovery'
 import { StepThreeImplementation } from './StepThreeImplementation'
 import type { FeaturePlan } from '@/lib/repositories/feature-plan.repository'
@@ -60,7 +60,7 @@ export function PlanWizard({ plan, onUpdate }: PlanWizardProps) {
       {/* Step Content */}
       <div className="min-h-[600px]">
         {currentStep === 1 && (
-          <StepOneRefinement
+          <StepOneRefinementStreaming
             plan={plan}
             onComplete={() => handleStepComplete(1)}
             onUpdate={onUpdate}

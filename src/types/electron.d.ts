@@ -90,6 +90,13 @@ export interface ElectronAPI {
   }
   ai: {
     refineFeatureRequest: (agentId: string, input: unknown) => Promise<unknown>
+    refineFeatureRequestStream: (
+      agentId: string,
+      input: unknown,
+      onStream: (data: unknown) => void,
+      onComplete: (data: unknown) => void,
+      onError: (error: string) => void
+    ) => Promise<unknown>
     discoverFiles: (agentId: string, input: unknown) => Promise<unknown>
     generateImplementationPlan: (agentId: string, input: unknown) => Promise<unknown>
     testAgent: (agentId: string) => Promise<boolean>

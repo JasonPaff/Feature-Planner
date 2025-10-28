@@ -1,4 +1,4 @@
-import { generateText, streamText, generateObject, LanguageModel } from 'ai'
+import { generateText, streamText, generateObject, streamObject, LanguageModel, DeepPartial } from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
@@ -261,6 +261,73 @@ export class AIService {
         },
       }
     )
+  }
+
+  /**
+   * Stream a structured object using Zod schema validation
+   */
+  async streamObject<T extends z.ZodTypeAny>(options: {
+    prompt: string
+    systemPrompt?: string
+    schema: T
+    schemaName?: string
+    schemaDescription?: string
+    temperature?: number
+    maxOutputTokens?: number
+    onPartialObject?: (partialObject: DeepPartial<z.infer<T>>) => void
+    onFinish?: (result: { object: z.infer<T>; usage: any }) => void
+    onError?: (error: Error) => void
+  }): Promise<z.infer<T>> {
+    try {
+      const result = streamObject({
+        model: this.model,
+        schema: options.schema,
+        schemaName: options.schemaName,
+        schemaDescription: options.schemaDescription,
+        prompt: options.prompt,
+        system: options.systemPrompt,
+        temperature: options.temperature ?? this.defaultTemperature,
+        maxOutputTokens: options.maxOutputTokens ?? this.defaultMaxOutputTokens,
+        onFinish: options.onFinish
+          ? ({ object, usage }) => {
+              if (object) {
+                options.onFinish!({ object: object as z.infer<T>, usage })
+              }
+            }
+          : undefined,
+        onError: options.onError
+          ? ({ error }) => {
+              options.onError!(error as Error)
+            }
+          : undefined,
+      })
+
+      // Spawn the stream consumption in the background if callback provided
+      if (options.onPartialObject) {
+        // Don't await - let it run in parallel with awaiting the final object
+        (async () => {
+          try {
+            for await (const partialObject of result.partialObjectStream) {
+              options.onPartialObject!(partialObject as DeepPartial<z.infer<T>>)
+            }
+          } catch (error) {
+            // Stream errors are already handled by onError callback
+            console.error('Error in partial object stream:', error)
+          }
+        })()
+      }
+
+      // Wait for the final object
+      const finalObject = await result.object
+
+      if (!finalObject) {
+        throw new Error('No object generated from stream')
+      }
+
+      return finalObject as z.infer<T>
+    } catch (error) {
+      throw this.handleError(error)
+    }
   }
 
   /**
