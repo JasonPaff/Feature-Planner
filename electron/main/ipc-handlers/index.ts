@@ -10,6 +10,7 @@ import { setupAIOrchestrationHandlers } from './ai-orchestration-handlers'
 import { setupExportHandlers } from './export-handlers'
 import { setupPreferencesHandlers } from './preferences-handlers'
 import { setupUsageStatsHandlers } from './usage-stats-handlers'
+import { setupDashboardHandlers } from './dashboard-handlers'
 
 export function setupIpcHandlers() {
   setupFsHandlers()
@@ -24,4 +25,5 @@ export function setupIpcHandlers() {
   setupExportHandlers()
   setupPreferencesHandlers()
   setupUsageStatsHandlers()
+  setupDashboardHandlers()
 }

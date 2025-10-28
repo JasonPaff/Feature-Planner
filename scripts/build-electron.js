@@ -1,6 +1,7 @@
 const { build } = require('electron-builder')
 const { build: esbuild } = require('esbuild')
 const path = require('path')
+const fs = require('fs')
 
 async function buildElectron() {
   console.log('Building Electron main process...')
@@ -16,6 +17,24 @@ async function buildElectron() {
     external: ['electron', 'better-sqlite3'],
     minify: true,
   })
+
+  // Copy migrations folder to dist
+  console.log('Copying migrations...')
+  const migrationsSource = path.join(__dirname, '../migrations')
+  const migrationsTarget = path.join(__dirname, '../dist/migrations')
+
+  if (!fs.existsSync(migrationsTarget)) {
+    fs.mkdirSync(migrationsTarget, { recursive: true })
+  }
+
+  fs.readdirSync(migrationsSource).forEach(file => {
+    if (file.endsWith('.sql')) {
+      fs.copyFileSync(
+        path.join(migrationsSource, file),
+        path.join(migrationsTarget, file)
+      )
+    }
+  })
 }
 
 async function packageElectron() {
@@ -28,7 +47,7 @@ async function packageElectron() {
         output: 'dist/packaged',
         buildResources: 'public',
       },
-      files: ['dist/electron/**/*', 'out/**/*'],
+      files: ['dist/electron/**/*', 'dist/migrations/**/*', 'out/**/*'],
       mac: {
         category: 'public.app-category.developer-tools',
         target: ['dmg', 'zip'],

@@ -36,7 +36,7 @@ import type { DiscoveryOutput } from '@/lib/ai/agent-orchestration.service'
 interface DiscoveredFile {
   id?: string
   filePath: string
-  absolutePath: string
+  absolutePath?: string | null
   priority: 'critical' | 'high' | 'medium' | 'low'
   relevanceDescription: string
   role: string
@@ -282,6 +282,14 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
   const handlePreviewFile = (file: DiscoveredFile) => {
     setPreviewFile(file)
     setShowPreviewDialog(true)
+  }
+
+  const handleClosePreview = (open: boolean) => {
+    setShowPreviewDialog(open)
+    if (!open) {
+      // Clear preview file when dialog closes to prevent stale data
+      setPreviewFile(null)
+    }
   }
 
   const handleRediscoveryComplete = (newFiles: DiscoveredFile[]) => {
@@ -719,7 +727,7 @@ export function StepTwoDiscovery({ plan, projectPath, onComplete, onUpdate }: St
       {previewFile && (
         <FilePreviewDialog
           open={showPreviewDialog}
-          onOpenChange={setShowPreviewDialog}
+          onOpenChange={handleClosePreview}
           filePath={previewFile.filePath}
           absolutePath={previewFile.absolutePath}
           projectPath={projectPath}

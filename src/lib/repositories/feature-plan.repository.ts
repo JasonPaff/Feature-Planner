@@ -33,6 +33,7 @@ export interface DiscoveredFile {
   id: string
   planId: string
   filePath: string
+  absolutePath: string | null
   priority: string
   role: string | null
   relevance: string | null
@@ -80,6 +81,7 @@ export interface UpdateFeaturePlanInput {
 export interface CreateDiscoveredFileInput {
   planId: string
   filePath: string
+  absolutePath?: string
   priority: string
   role?: string
   relevance?: string
@@ -251,6 +253,7 @@ export class FeaturePlanRepository {
         id,
         planId: input.planId,
         filePath: input.filePath,
+        absolutePath: input.absolutePath || null,
         priority: input.priority,
         role: input.role || null,
         relevance: input.relevance || null,

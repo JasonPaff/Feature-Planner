@@ -8,6 +8,7 @@ export const discoveredFiles = sqliteTable('discovered_files', {
     .notNull()
     .references(() => featurePlans.id, { onDelete: 'cascade' }),
   filePath: text('file_path').notNull(),
+  absolutePath: text('absolute_path'), // Nullable for backward compatibility
   priority: text('priority').notNull(), // critical, high, medium, low
   role: text('role'), // data model, API endpoint, UI component, etc.
   relevance: text('relevance'), // description of relevance

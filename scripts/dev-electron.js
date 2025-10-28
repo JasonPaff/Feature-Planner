@@ -1,6 +1,7 @@
 const { spawn } = require('child_process')
 const { build } = require('esbuild')
 const path = require('path')
+const fs = require('fs')
 const waitOn = require('wait-on')
 
 async function buildElectron() {
@@ -15,6 +16,23 @@ async function buildElectron() {
     outdir: path.join(__dirname, '../dist/electron'),
     external: ['electron', 'better-sqlite3'],
     sourcemap: true,
+  })
+
+  // Copy migrations folder to dist
+  const migrationsSource = path.join(__dirname, '../migrations')
+  const migrationsTarget = path.join(__dirname, '../dist/migrations')
+
+  if (!fs.existsSync(migrationsTarget)) {
+    fs.mkdirSync(migrationsTarget, { recursive: true })
+  }
+
+  fs.readdirSync(migrationsSource).forEach(file => {
+    if (file.endsWith('.sql')) {
+      fs.copyFileSync(
+        path.join(migrationsSource, file),
+        path.join(migrationsTarget, file)
+      )
+    }
   })
 }
 

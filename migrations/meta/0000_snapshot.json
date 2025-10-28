@@ -1,8 +1,6 @@
 {
-  "version": "5",
+  "version": "6",
   "dialect": "sqlite",
-  "id": "155b331a-295f-4032-a6ad-25b959b4fad1",
-  "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "project_context_files": {
       "name": "project_context_files",
@@ -49,19 +47,20 @@
         "project_context_files_project_id_projects_id_fk": {
           "name": "project_context_files_project_id_projects_id_fk",
           "tableFrom": "project_context_files",
-          "tableTo": "projects",
           "columnsFrom": [
             "project_id"
           ],
+          "tableTo": "projects",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "projects": {
       "name": "projects",
@@ -114,7 +113,8 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "feature_plans": {
       "name": "feature_plans",
@@ -192,19 +192,20 @@
         "feature_plans_project_id_projects_id_fk": {
           "name": "feature_plans_project_id_projects_id_fk",
           "tableFrom": "feature_plans",
-          "tableTo": "projects",
           "columnsFrom": [
             "project_id"
           ],
+          "tableTo": "projects",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "plan_versions": {
       "name": "plan_versions",
@@ -251,19 +252,20 @@
         "plan_versions_plan_id_feature_plans_id_fk": {
           "name": "plan_versions_plan_id_feature_plans_id_fk",
           "tableFrom": "plan_versions",
-          "tableTo": "feature_plans",
           "columnsFrom": [
             "plan_id"
           ],
+          "tableTo": "feature_plans",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "discovered_files": {
       "name": "discovered_files",
@@ -352,19 +354,20 @@
         "discovered_files_plan_id_feature_plans_id_fk": {
           "name": "discovered_files_plan_id_feature_plans_id_fk",
           "tableFrom": "discovered_files",
-          "tableTo": "feature_plans",
           "columnsFrom": [
             "plan_id"
           ],
+          "tableTo": "feature_plans",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "implementation_steps": {
       "name": "implementation_steps",
@@ -503,19 +506,20 @@
         "implementation_steps_plan_id_feature_plans_id_fk": {
           "name": "implementation_steps_plan_id_feature_plans_id_fk",
           "tableFrom": "implementation_steps",
-          "tableTo": "feature_plans",
           "columnsFrom": [
             "plan_id"
           ],
+          "tableTo": "feature_plans",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "agent_configs": {
       "name": "agent_configs",
@@ -606,7 +610,8 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "api_settings": {
       "name": "api_settings",
@@ -660,13 +665,16 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     }
   },
   "enums": {},
   "_meta": {
-    "schemas": {},
     "tables": {},
     "columns": {}
-  }
+  },
+  "id": "155b331a-295f-4032-a6ad-25b959b4fad1",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "views": {}
 }

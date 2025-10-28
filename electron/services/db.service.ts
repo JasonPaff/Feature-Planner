@@ -5,6 +5,47 @@ import * as fs from 'fs'
 
 let db: Database.Database | null = null
 
+function runMigrations(database: Database.Database) {
+  try {
+    // Get all migration files in order
+    const migrationsDir = path.join(__dirname, '../../migrations')
+    const migrationFiles = fs.readdirSync(migrationsDir)
+      .filter(file => file.endsWith('.sql'))
+      .sort() // Ensure migrations run in order
+
+    console.log(`Found ${migrationFiles.length} migration(s):`, migrationFiles)
+
+    for (const migrationFile of migrationFiles) {
+      const migrationPath = path.join(migrationsDir, migrationFile)
+      const migrationSQL = fs.readFileSync(migrationPath, 'utf-8')
+
+      // Split by statement separator and execute each statement
+      const statements = migrationSQL
+        .split('--> statement-breakpoint')
+        .map(s => s.trim())
+        .filter(s => s.length > 0)
+
+      for (const statement of statements) {
+        try {
+          database.exec(statement)
+        } catch (error: any) {
+          // Ignore "table already exists" and "duplicate column" errors
+          if (!error.message?.includes('already exists') &&
+              !error.message?.includes('duplicate column')) {
+            console.error(`Migration ${migrationFile} statement error:`, error)
+          }
+        }
+      }
+
+      console.log(`Applied migration: ${migrationFile}`)
+    }
+
+    console.log('Database migrations completed')
+  } catch (error) {
+    console.error('Failed to run migrations:', error)
+  }
+}
+
 export function getDbService() {
   if (!db) {
     // Ensure data directory exists
@@ -20,6 +61,9 @@ export function getDbService() {
     db.pragma('journal_mode = WAL')
 
     console.log('Database initialized at:', dbPath)
+
+    // Run migrations to ensure schema is up to date
+    runMigrations(db)
   }
 
   return {

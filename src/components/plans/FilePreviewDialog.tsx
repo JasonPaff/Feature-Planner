@@ -74,7 +74,7 @@ interface FilePreviewDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   filePath: string
-  absolutePath: string
+  absolutePath?: string | null
   projectPath: string
 }
 
@@ -127,25 +127,47 @@ export function FilePreviewDialog({
   const [fileStats, setFileStats] = useState<{ lines: number; size: string } | null>(null)
 
   useEffect(() => {
-    if (open) {
+    if (open && projectPath && filePath) {
       loadFileContent()
-    } else {
+    } else if (open) {
+      // Dialog is open but required props are missing
+      setError('File path information is not available')
+      setIsLoading(false)
+    }
+
+    if (!open) {
       // Reset state when dialog closes
       setContent('')
       setError(null)
       setFileStats(null)
     }
-  }, [open, absolutePath])
+  }, [open, absolutePath, filePath])
 
   const loadFileContent = async () => {
     setIsLoading(true)
     setError(null)
 
     try {
-      // Construct full path
-      const fullPath = absolutePath.startsWith(projectPath)
-        ? absolutePath
-        : `${projectPath}/${filePath}`
+      // Validate required props
+      if (!projectPath) {
+        throw new Error('Missing projectPath')
+      }
+      if (!filePath) {
+        throw new Error('Missing filePath')
+      }
+
+      // Construct full path - use absolutePath if available, otherwise construct from projectPath + filePath
+      let fullPath: string
+      if (absolutePath) {
+        fullPath = absolutePath.startsWith(projectPath)
+          ? absolutePath
+          : `${projectPath}/${filePath}`
+      } else {
+        // Fallback: construct absolute path from projectPath and filePath
+        fullPath = filePath.startsWith(projectPath)
+          ? filePath
+          : `${projectPath}/${filePath}`
+      }
 
       // Read file content
       const fileContent = await window.electron.fs.readFile(fullPath)

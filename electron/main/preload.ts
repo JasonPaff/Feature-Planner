@@ -175,6 +175,18 @@ contextBridge.exposeInMainWorld('electron', {
     getByFeaturePlan: (featurePlanId: string) =>
       ipcRenderer.invoke('usageStats:getByFeaturePlan', featurePlanId),
   },
+
+  // Dashboard operations
+  dashboard: {
+    getStats: () => ipcRenderer.invoke('dashboard:getStats'),
+    getRecentPlans: (limit?: number) => ipcRenderer.invoke('dashboard:getRecentPlans', limit),
+    getPlanStatusDistribution: () => ipcRenderer.invoke('dashboard:getPlanStatusDistribution'),
+    getComplexityDistribution: () => ipcRenderer.invoke('dashboard:getComplexityDistribution'),
+    getPriorityDistribution: () => ipcRenderer.invoke('dashboard:getPriorityDistribution'),
+    getFileRoleDistribution: () => ipcRenderer.invoke('dashboard:getFileRoleDistribution'),
+    getUsageStatsSummary: () => ipcRenderer.invoke('dashboard:getUsageStatsSummary'),
+    getCompletionRate: () => ipcRenderer.invoke('dashboard:getCompletionRate'),
+  },
 })
 
 // Type definitions for the exposed API
@@ -306,6 +318,54 @@ export interface ElectronAPI {
     }>
     getByProject: (projectId: string) => Promise<unknown[]>
     getByFeaturePlan: (featurePlanId: string) => Promise<unknown[]>
+  }
+  dashboard: {
+    getStats: () => Promise<{
+      totalProjects: number
+      totalPlans: number
+      activePlans: number
+      completedPlans: number
+      totalSteps: number
+      totalFiles: number
+    }>
+    getRecentPlans: (limit?: number) => Promise<Array<{
+      id: string
+      name: string
+      projectId: string
+      projectName: string
+      currentStep: number
+      isCompleted: boolean
+      updatedAt: Date
+    }>>
+    getPlanStatusDistribution: () => Promise<{
+      step1: number
+      step2: number
+      step3: number
+      completed: number
+    }>
+    getComplexityDistribution: () => Promise<{
+      low: number
+      medium: number
+      high: number
+      unknown: number
+    }>
+    getPriorityDistribution: () => Promise<{
+      critical: number
+      high: number
+      medium: number
+      low: number
+    }>
+    getFileRoleDistribution: () => Promise<Record<string, number>>
+    getUsageStatsSummary: () => Promise<{
+      totalRequests: number
+      totalTokens: number
+      totalCost: number
+      avgDurationMs: number
+      successRate: number
+      byProvider: Record<string, { requests: number; tokens: number; cost: number }>
+      byOperation: Record<string, { requests: number; tokens: number; cost: number }>
+    }>
+    getCompletionRate: () => Promise<number>
   }
 }
 
