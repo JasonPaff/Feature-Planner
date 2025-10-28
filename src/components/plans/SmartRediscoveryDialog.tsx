@@ -27,7 +27,7 @@ import type { DiscoveryOutput } from '@/lib/ai/agent-orchestration.service'
 interface DiscoveredFile {
   id?: string
   filePath: string
-  absolutePath: string
+  absolutePath?: string | null
   priority: 'critical' | 'high' | 'medium' | 'low'
   relevanceDescription: string
   role: string
