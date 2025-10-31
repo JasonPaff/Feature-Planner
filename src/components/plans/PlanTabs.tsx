@@ -79,17 +79,24 @@ export function PlanTabs({
                       <span className="ml-1 text-orange-500">•</span>
                     )}
                   </span>
-                  <button
+                  <span
+                    role="button"
+                    tabIndex={0}
                     onClick={(e) => handleTabClose(e, tab)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleTabClose(e as any, tab)
+                      }
+                    }}
                     className={cn(
-                      'ml-1 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100',
-                      'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-                      'disabled:pointer-events-none'
+                      'ml-1 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 cursor-pointer',
+                      'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
                     )}
                   >
                     <X className="h-3 w-3" />
                     <span className="sr-only">Close tab</span>
-                  </button>
+                  </span>
                 </button>
               ))}
             </div>

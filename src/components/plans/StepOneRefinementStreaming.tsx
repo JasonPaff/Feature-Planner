@@ -54,6 +54,7 @@ export function StepOneRefinementStreaming({ plan, onComplete, onUpdate }: StepO
   const [isEditing, setIsEditing] = useState(false)
   const [editedRequest, setEditedRequest] = useState('')
   const originalRequestRef = useRef(plan.refinedRequest)
+  const streamingContainerRef = useRef<HTMLDivElement>(null)
 
   // Update selected agent when default agent loads
   useEffect(() => {
@@ -61,6 +62,13 @@ export function StepOneRefinementStreaming({ plan, onComplete, onUpdate }: StepO
       setSelectedAgentId(defaultAgent.id)
     }
   }, [defaultAgent, selectedAgentId])
+
+  // Auto-scroll to bottom when streaming content updates
+  useEffect(() => {
+    if (isRefining && streamingPartial && streamingContainerRef.current) {
+      streamingContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [isRefining, streamingPartial])
 
   const handleRefineStreaming = async () => {
     if (!selectedAgentId) {
@@ -252,53 +260,73 @@ export function StepOneRefinementStreaming({ plan, onComplete, onUpdate }: StepO
 
         {/* Streaming UI with AI Elements */}
         {isRefining && (
-          <Card className="p-6 bg-secondary/50">
+          <Card className="p-6 bg-secondary/50 border-2 border-blue-200 dark:border-blue-800" ref={streamingContainerRef}>
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <Shimmer duration={1.5}>Refining your feature request...</Shimmer>
+                <Shimmer duration={1.5}>AI is analyzing your feature request...</Shimmer>
               </div>
 
-              <Conversation className="max-h-[400px]">
-                <ConversationContent>
-                  <Message from="assistant">
-                    <MessageContent variant="flat">
-                      {streamingPartial?.refinedRequest && (
-                        <div className="space-y-4">
-                          <div>
-                            <h4 className="font-semibold mb-2">Refined Request</h4>
-                            <Response className="text-sm whitespace-pre-wrap">
-                              {streamingPartial.refinedRequest}
-                            </Response>
-                          </div>
-
-                          {streamingPartial.clarifications && streamingPartial.clarifications.length > 0 && (
-                            <div>
-                              <h4 className="font-semibold mb-2">Clarifications</h4>
-                              <ul className="space-y-1">
-                                {streamingPartial.clarifications.map((clarification, index) => (
-                                  <li key={index} className="text-sm text-muted-foreground">
-                                    • {clarification}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {streamingPartial.suggestedApproach && (
-                            <div>
-                              <h4 className="font-semibold mb-2">Suggested Approach</h4>
-                              <Response className="text-sm">
-                                {streamingPartial.suggestedApproach}
-                              </Response>
-                            </div>
-                          )}
+              {streamingPartial && (
+                <div className="space-y-4 animate-in fade-in-50 duration-300">
+                  {streamingPartial.refinedRequest && (
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-sm flex items-center gap-2">
+                        <span className="inline-block w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                        Refined Request
+                      </h4>
+                      <div className="p-4 bg-background/80 rounded-lg border">
+                        <div className="prose prose-sm max-w-none dark:prose-invert">
+                          <pre className="whitespace-pre-wrap font-sans text-sm">
+                            {streamingPartial.refinedRequest}
+                          </pre>
                         </div>
-                      )}
-                    </MessageContent>
-                  </Message>
-                </ConversationContent>
-              </Conversation>
+                      </div>
+                    </div>
+                  )}
+
+                  {streamingPartial.clarifications && streamingPartial.clarifications.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-sm flex items-center gap-2">
+                        <span className="inline-block w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                        Clarifications ({streamingPartial.clarifications.length})
+                      </h4>
+                      <div className="p-4 bg-background/80 rounded-lg border">
+                        <ul className="space-y-2">
+                          {streamingPartial.clarifications.map((clarification, index) => (
+                            <li key={`${index}-${clarification?.substring(0, 20)}`} className="text-sm text-muted-foreground flex gap-2">
+                              <span className="text-blue-500">•</span>
+                              <span>{clarification}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  {streamingPartial.suggestedApproach && (
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-sm flex items-center gap-2">
+                        <span className="inline-block w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                        Suggested Approach
+                      </h4>
+                      <div className="p-4 bg-background/80 rounded-lg border">
+                        <div className="prose prose-sm max-w-none dark:prose-invert">
+                          <pre className="whitespace-pre-wrap font-sans text-sm">
+                            {streamingPartial.suggestedApproach}
+                          </pre>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!streamingPartial && (
+                <div className="text-center py-8 text-muted-foreground">
+                  <p className="text-sm">Waiting for AI response...</p>
+                </div>
+              )}
             </div>
           </Card>
         )}

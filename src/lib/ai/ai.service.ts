@@ -302,23 +302,26 @@ export class AIService {
           : undefined,
       })
 
-      // Spawn the stream consumption in the background if callback provided
-      if (options.onPartialObject) {
-        // Don't await - let it run in parallel with awaiting the final object
-        (async () => {
-          try {
-            for await (const partialObject of result.partialObjectStream) {
-              options.onPartialObject!(partialObject as DeepPartial<z.infer<T>>)
+      // Consume the partial object stream if callback provided
+      // This runs in parallel with waiting for the final object
+      const streamConsumptionPromise = options.onPartialObject
+        ? (async () => {
+            try {
+              for await (const partialObject of result.partialObjectStream) {
+                options.onPartialObject!(partialObject as DeepPartial<z.infer<T>>)
+              }
+            } catch (error) {
+              console.error('Error in partial object stream:', error)
+              // Don't rethrow - we still want to return the final object if possible
             }
-          } catch (error) {
-            // Stream errors are already handled by onError callback
-            console.error('Error in partial object stream:', error)
-          }
-        })()
-      }
+          })()
+        : Promise.resolve()
 
-      // Wait for the final object
-      const finalObject = await result.object
+      // Wait for both the final object and stream consumption
+      const [finalObject] = await Promise.all([
+        result.object,
+        streamConsumptionPromise,
+      ])
 
       if (!finalObject) {
         throw new Error('No object generated from stream')

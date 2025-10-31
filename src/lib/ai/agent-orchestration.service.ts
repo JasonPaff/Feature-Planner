@@ -50,7 +50,7 @@ export interface AgentConfig {
   provider: 'anthropic' | 'openai' | 'google'
   modelName: string
   temperature: number
-  maxOutputTokens: number
+  maxTokens: number
   promptTemplate?: string
   isDefault: boolean
 }
@@ -126,7 +126,7 @@ export class AgentOrchestrationService {
       provider: config.provider,
       modelName: config.modelName,
       temperature: config.temperature,
-      maxOutputTokens: config.maxOutputTokens,
+      maxOutputTokens: config.maxTokens,
       apiKey,
     }
 
@@ -302,6 +302,17 @@ Analyze this feature request deeply and provide a comprehensive technical specif
       console.error('Error in refineFeatureRequestStream:', error)
       console.error('Full error details:', JSON.stringify(error, null, 2))
 
+      // Check if this is a token limit error
+      const isTokenLimitError = error && typeof error === 'object' &&
+        ('finishReason' in error && error.finishReason === 'length')
+
+      if (isTokenLimitError) {
+        throw new Error(
+          'The AI model ran out of tokens while generating the refinement. ' +
+          'Please try with a shorter feature request or increase the max_tokens setting for this agent.'
+        )
+      }
+
       // Fallback to non-streaming version if streaming fails
       console.log('Attempting fallback to non-streaming version...')
       try {
@@ -320,6 +331,18 @@ Analyze this feature request deeply and provide a comprehensive technical specif
         return fallbackResult
       } catch (fallbackError) {
         console.error('Fallback also failed:', fallbackError)
+
+        // Check fallback error for token limit
+        const isFallbackTokenLimitError = fallbackError && typeof fallbackError === 'object' &&
+          ('finishReason' in fallbackError && fallbackError.finishReason === 'length')
+
+        if (isFallbackTokenLimitError) {
+          throw new Error(
+            'The AI model ran out of tokens while generating the refinement. ' +
+            'Please try with a shorter feature request or increase the max_tokens setting for this agent.'
+          )
+        }
+
         throw new Error(
           `Failed to refine feature request (both streaming and non-streaming): ${error instanceof Error ? error.message : 'Unknown error'}`
         )
